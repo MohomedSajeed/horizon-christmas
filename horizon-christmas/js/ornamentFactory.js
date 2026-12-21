@@ -508,12 +508,11 @@ function createMaterialForConfig(config, texture, lightingMode) {
       emissiveIntensity,
     });
   } else {
-    m = new THREE.MeshPhysicalMaterial({
+    // Fast glossy PBR material (avoids expensive mobile clearcoat double-pass!)
+    m = new THREE.MeshStandardMaterial({
       map: texture,
-      roughness: 0.08,
-      metalness: 0.14,
-      clearcoat: 0.95,
-      clearcoatRoughness: 0.08,
+      roughness: 0.12,
+      metalness: 0.22,
       emissive: ownGlowColor,
       emissiveIntensity,
     });

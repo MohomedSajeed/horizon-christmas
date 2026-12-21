@@ -38,6 +38,12 @@ class HorizonChristmasApp {
     this.canvas = document.getElementById('scene-canvas');
     this.clock = new THREE.Clock();
 
+    // Adaptive mobile detection for silky-smooth phone FPS & instant load
+    this.isMobile =
+      window.innerWidth < 768 ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    this.mobilePlaceMode = false;
+
     // App State
     this.ornaments = [];
     this.wishesList = HORIZON_WISHES.map((text, id) => ({ id, text }));
@@ -205,14 +211,19 @@ class HorizonChristmasApp {
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      antialias: !this.isMobile,
       preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // Cap pixelRatio on phones (1.3x) to cut GPU fragment fill load by ~60% while staying razor sharp!
+    this.renderer.setPixelRatio(
+      this.isMobile ? Math.min(window.devicePixelRatio, 1.3) : Math.min(window.devicePixelRatio, 1.75)
+    );
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled = !this.isMobile;
+    if (!this.isMobile) {
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
 
@@ -231,17 +242,17 @@ class HorizonChristmasApp {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      this.camCtrl.setStudioPanelOpen(this.studioOpen);
+      this.camCtrl.setStudioPanelOpen(this.studioOpen, this.mobilePlaceMode);
       this.camCtrl.applyViewOffset();
       if (this.studioPreview) this.studioPreview.resize();
     });
   }
 
   initModules() {
-    this.campus = new CampusScene(this.scene);
-    this.tree = new ChristmasTree(this.scene);
+    this.campus = new CampusScene(this.scene, this.isMobile);
+    this.tree = new ChristmasTree(this.scene, this.isMobile);
     this.tree.setCurrentDeviceId(this.deviceId);
-    this.santa = new SantaClaus(this.scene);
+    this.santa = new SantaClaus(this.scene, this.isMobile);
     this.camCtrl = new CameraController(this.camera, this.controls);
 
     // Default Twilight lighting illuminates ornaments warmly right away
@@ -249,6 +260,14 @@ class HorizonChristmasApp {
 
     if (this.userSession.hasSubmitted) {
       this.tree.unlockTopStar();
+    }
+
+    // Render Frame 1 immediately and smoothly fade out loading splash!
+    this.renderer.render(this.scene, this.camera);
+    const splash = document.getElementById('loading-splash');
+    if (splash) {
+      splash.classList.add('opacity-0');
+      setTimeout(() => splash.remove(), 520);
     }
 
     this.playDroneIntroSequence();
@@ -633,18 +652,50 @@ class HorizonChristmasApp {
     // Confirm previewed branch spot into Draft Tray (up to 3 ornaments before signing!)
     document.getElementById('btn-confirm-spot').addEventListener('click', () => this.confirmCurrentSpot());
 
+    // Mobile Full-Screen Placement Mode Controls (Collapses studio panel so the tree is 100% unobstructed!)
+    document.getElementById('btn-mobile-place-mode').addEventListener('click', () => this.setMobilePlaceMode(true));
+    document.getElementById('btn-mobile-edit-design').addEventListener('click', () => this.setMobilePlaceMode(false));
+    document.getElementById('btn-mobile-confirm-spot').addEventListener('click', () => this.confirmCurrentSpot());
+    document.getElementById('btn-mobile-finish').addEventListener('click', () => {
+      document.getElementById('btn-open-finalize').click();
+    });
+
     // Drag-and-Drop directly from Studio onto the 3D Tree!
     this.initDragToTree();
+  }
+
+  setMobilePlaceMode(minimized) {
+    this.mobilePlaceMode = minimized && window.innerWidth < 768;
+    const drawer = document.getElementById('studio-drawer');
+    const bar = document.getElementById('mobile-place-bar');
+
+    if (this.mobilePlaceMode) {
+      drawer.classList.add('drawer-closed');
+      bar.classList.remove('hidden');
+      // Pause mini preview renderer so mobile GPU dedicates 100% power to the main 3D tree!
+      if (this.studioPreview) this.studioPreview.stop();
+      this.camCtrl.setStudioPanelOpen(true, true);
+    } else {
+      bar.classList.add('hidden');
+      if (this.studioOpen) {
+        drawer.classList.remove('drawer-closed');
+        if (this.studioPreview) this.studioPreview.start();
+        this.camCtrl.setStudioPanelOpen(true, false);
+      }
+    }
+    this.updatePlacementStatusUI();
   }
 
   openStudio() {
     this.hideInspector();
     this.studioOpen = true;
+    this.mobilePlaceMode = false;
+    document.getElementById('mobile-place-bar').classList.add('hidden');
     document.getElementById('studio-drawer').classList.remove('drawer-closed');
     document.getElementById('bottom-dock').classList.add('opacity-0', 'pointer-events-none');
 
-    // Shift 3D tree smoothly to the left half so user can view & rotate it while customizing!
-    this.camCtrl.setStudioPanelOpen(true);
+    // Shift 3D tree smoothly left on desktop (or upward on mobile)
+    this.camCtrl.setStudioPanelOpen(true, false);
 
     const host = document.getElementById('preview-canvas-host');
     if (!this.studioPreview) {
@@ -660,11 +711,13 @@ class HorizonChristmasApp {
 
   closeStudio(clearUnsavedPreview = true) {
     this.studioOpen = false;
+    this.mobilePlaceMode = false;
     document.getElementById('studio-drawer').classList.add('drawer-closed');
+    document.getElementById('mobile-place-bar').classList.add('hidden');
     if (!this.camCtrl.isPlayingIntro()) {
       document.getElementById('bottom-dock').classList.remove('opacity-0', 'pointer-events-none');
     }
-    this.camCtrl.setStudioPanelOpen(false);
+    this.camCtrl.setStudioPanelOpen(false, false);
     if (this.studioPreview) this.studioPreview.stop();
 
     if (clearUnsavedPreview) {
@@ -808,6 +861,10 @@ class HorizonChristmasApp {
         return;
       }
       e.preventDefault();
+      // On mobile, collapse the sheet automatically as soon as user starts dragging onto the tree!
+      if (window.innerWidth < 768) {
+        this.setMobilePlaceMode(true);
+      }
       this.isDraggingToTree = true;
       this.controls.enabled = false;
       ghostPill.classList.remove('hidden');
@@ -862,25 +919,40 @@ class HorizonChristmasApp {
     const statusEl = document.getElementById('placement-status-text');
     const confirmBtn = document.getElementById('btn-confirm-spot');
     const inlineCount = document.getElementById('draft-count-inline');
+    const mobHint = document.getElementById('mobile-place-hint');
+    const mobConfirm = document.getElementById('btn-mobile-confirm-spot');
+    const mobFinish = document.getElementById('btn-mobile-finish');
+    const mobCount = document.getElementById('mobile-draft-count');
+
     const totalUsed = Number(this.userSession.placedCount || 0) + this.draftOrnaments.length;
 
     inlineCount.textContent = String(totalUsed);
+    if (mobCount) mobCount.textContent = String(totalUsed);
+    if (mobFinish) mobFinish.disabled = this.draftOrnaments.length === 0;
 
     if (this.getRemainingAllowance() <= 0) {
       statusEl.textContent = 'All 3 ornaments placed. Click Finish & Sign below.';
+      if (mobHint) mobHint.textContent = 'All 3 placed — tap Finish to sign your name';
       confirmBtn.disabled = true;
+      if (mobConfirm) mobConfirm.disabled = true;
       return;
     }
 
     if (!this.pendingSpot) {
       statusEl.textContent = 'Click an open branch on the tree — or drag below to preview.';
+      if (mobHint) mobHint.textContent = 'Rotate & tap any open branch to preview';
       confirmBtn.disabled = true;
+      if (mobConfirm) mobConfirm.disabled = true;
     } else if (!this.pendingSpot.open) {
       statusEl.textContent = 'That spot is close to another ornament. Pick an open branch.';
+      if (mobHint) mobHint.textContent = 'Spot taken — tap an open branch nearby';
       confirmBtn.disabled = true;
+      if (mobConfirm) mobConfirm.disabled = true;
     } else {
       statusEl.textContent = 'Preview active on the tree. Adjust your design or confirm this spot.';
+      if (mobHint) mobHint.textContent = 'Preview active — tap Confirm Spot to hang';
       confirmBtn.disabled = false;
+      if (mobConfirm) mobConfirm.disabled = false;
     }
   }
 
@@ -933,6 +1005,10 @@ class HorizonChristmasApp {
     const totalUsed = Number(this.userSession.placedCount || 0) + this.draftOrnaments.length;
     footerCount.textContent = String(totalUsed);
     finishBtn.disabled = this.draftOrnaments.length === 0;
+    const mobFinish = document.getElementById('btn-mobile-finish');
+    const mobCount = document.getElementById('mobile-draft-count');
+    if (mobFinish) mobFinish.disabled = this.draftOrnaments.length === 0;
+    if (mobCount) mobCount.textContent = String(totalUsed);
 
     let html = '';
     for (let i = 0; i < MAX_ORNAMENTS_PER_STUDENT; i++) {

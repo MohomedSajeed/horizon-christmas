@@ -26,28 +26,40 @@ export class CameraController {
     this.activeAnim = null;
     this.onIntroComplete = null;
 
-    // Smooth split-screen horizontal offset when right-side customizer panel is open
-    this.targetPanelShift = 0; // 0 = centered, >0 shifts scene left so tree sits clearly on the left side!
-    this.currentPanelShift = 0;
+    // Smooth split-screen offset: horizontal on desktop, vertical on mobile so tree sits cleanly above bottom sheet!
+    this.targetPanelShiftX = 0;
+    this.currentPanelShiftX = 0;
+    this.targetPanelShiftY = 0;
+    this.currentPanelShiftY = 0;
 
     // Building front wall safety line (main building & red canopy start around z = -7.2)
     this.safeRearZ = -6.2;
   }
 
-  setStudioPanelOpen(isOpen) {
-    // On desktop (>= 768px), shift the tree smoothly to the left half so the right panel never covers it!
-    this.targetPanelShift = isOpen && window.innerWidth >= 768 ? 0.19 : 0;
+  setStudioPanelOpen(isOpen, isMobileMinimized = false) {
+    if (!isOpen || isMobileMinimized) {
+      this.targetPanelShiftX = 0;
+      this.targetPanelShiftY = 0;
+    } else if (window.innerWidth >= 768) {
+      // Desktop: shift tree smoothly to the left half
+      this.targetPanelShiftX = 0.19;
+      this.targetPanelShiftY = 0;
+    } else {
+      // Mobile sheet open: shift tree cleanly upward into the top half!
+      this.targetPanelShiftX = 0;
+      this.targetPanelShiftY = 0.22;
+    }
   }
 
   applyViewOffset() {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    if (Math.abs(this.currentPanelShift) < 0.001) {
+    if (Math.abs(this.currentPanelShiftX) < 0.001 && Math.abs(this.currentPanelShiftY) < 0.001) {
       this.camera.clearViewOffset();
     } else {
-      // Shift frustum horizontally so 3D tree sits gracefully on the left side
-      const offsetX = Math.round(w * this.currentPanelShift);
-      this.camera.setViewOffset(w, h, offsetX, 0, w, h);
+      const offsetX = Math.round(w * this.currentPanelShiftX);
+      const offsetY = Math.round(h * this.currentPanelShiftY);
+      this.camera.setViewOffset(w, h, offsetX, offsetY, w, h);
     }
   }
 
@@ -191,13 +203,14 @@ export class CameraController {
   }
 
   update(dt) {
-    // Smoothly animate horizontal split-screen offset
-    if (Math.abs(this.currentPanelShift - this.targetPanelShift) > 0.0005) {
-      this.currentPanelShift = THREE.MathUtils.lerp(
-        this.currentPanelShift,
-        this.targetPanelShift,
-        Math.min(1, dt * 8)
-      );
+    // Smoothly animate split-screen offset (horizontal on desktop, vertical on mobile)
+    const needsShift =
+      Math.abs(this.currentPanelShiftX - this.targetPanelShiftX) > 0.0005 ||
+      Math.abs(this.currentPanelShiftY - this.targetPanelShiftY) > 0.0005;
+    if (needsShift) {
+      const k = Math.min(1, dt * 8);
+      this.currentPanelShiftX = THREE.MathUtils.lerp(this.currentPanelShiftX, this.targetPanelShiftX, k);
+      this.currentPanelShiftY = THREE.MathUtils.lerp(this.currentPanelShiftY, this.targetPanelShiftY, k);
       this.applyViewOffset();
     }
 

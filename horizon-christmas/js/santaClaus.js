@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 
 export class SantaClaus {
-  constructor(scene) {
+  constructor(scene, isMobile = false) {
     this.scene = scene;
+    this.isMobile = isMobile;
     this.root = new THREE.Group();
 
     // Positioned gracefully beside the white round planter base on the left-front courtyard
@@ -246,9 +247,11 @@ export class SantaClaus {
     lanHandle.position.y = 0.26;
     lantern.add(lanTop, lanBot, lanGlass, lanHandle);
 
-    this.lanternLight = new THREE.PointLight(0xffcf70, 2.2, 10, 1.5);
-    this.lanternLight.position.y = 0.02;
-    lantern.add(this.lanternLight);
+    if (!this.isMobile) {
+      this.lanternLight = new THREE.PointLight(0xffcf70, 2.2, 10, 1.5);
+      this.lanternLight.position.y = 0.02;
+      lantern.add(this.lanternLight);
+    }
 
     this.leftArmPivot.add(lantern);
     this.bodyPivot.add(this.leftArmPivot);

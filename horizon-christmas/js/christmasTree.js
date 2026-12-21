@@ -15,12 +15,15 @@ const MAX_INSTANCED_CAPACITY = 18000;
 const SHAPE_KEYS = ['bauble', 'drop', 'star', 'bell', 'wreath', 'candycane'];
 const MAX_RECENT_HEROES = 28;
 
-function createPineBoughTexture(frosted = true) {
+function createPineBoughTexture(frosted = true, isMobile = false) {
+  const size = isMobile ? 256 : 512;
+  const scale = size / 512;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 512, 512);
+  ctx.clearRect(0, 0, size, size);
+  ctx.scale(scale, scale);
 
   const drawShoot = (x0, y0, x1, y1, needleLen, density, isMain) => {
     const dx = x1 - x0;
@@ -177,8 +180,9 @@ function createCrossedBoughGeometry() {
 }
 
 export class ChristmasTree {
-  constructor(scene) {
+  constructor(scene, isMobile = false) {
     this.scene = scene;
+    this.isMobile = isMobile;
     this.root = new THREE.Group();
     this.scene.add(this.root);
 
@@ -309,9 +313,11 @@ export class ChristmasTree {
         );
     };
 
+    this.poolCapacity = this.isMobile ? 6500 : MAX_INSTANCED_CAPACITY;
+
     SHAPE_KEYS.forEach((shapeId) => {
       const geo = getBaseShapeGeometry(shapeId);
-      const im = new THREE.InstancedMesh(geo, sharedInstMat, MAX_INSTANCED_CAPACITY);
+      const im = new THREE.InstancedMesh(geo, sharedInstMat, this.poolCapacity);
       im.count = 0;
       im.frustumCulled = false;
       im.userData.instancedShape = shapeId;
@@ -323,14 +329,14 @@ export class ChristmasTree {
     // Shared Gold Crown Cap InstancedMesh
     const capGeo = new THREE.CylinderGeometry(0.048, 0.066, 0.06, 8);
     const capMat = new THREE.MeshStandardMaterial({ color: 0xd4a24c, roughness: 0.25, metalness: 0.85 });
-    this.instancedCapPool = new THREE.InstancedMesh(capGeo, capMat, MAX_INSTANCED_CAPACITY);
+    this.instancedCapPool = new THREE.InstancedMesh(capGeo, capMat, this.poolCapacity);
     this.instancedCapPool.count = 0;
     this.instancedCapPool.frustumCulled = false;
     this.instancedGroup.add(this.instancedCapPool);
 
-    // Single GPU Points Cloud for Own-Color Additive Halos across ALL 18,000 ornaments!
-    const glowPos = new Float32Array(MAX_INSTANCED_CAPACITY * 3);
-    const glowCol = new Float32Array(MAX_INSTANCED_CAPACITY * 3);
+    // Single GPU Points Cloud for Own-Color Additive Halos
+    const glowPos = new Float32Array(this.poolCapacity * 3);
+    const glowCol = new Float32Array(this.poolCapacity * 3);
     const glowGeo = new THREE.BufferGeometry();
     glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
     glowGeo.setAttribute('color', new THREE.BufferAttribute(glowCol, 3));
@@ -444,7 +450,7 @@ export class ChristmasTree {
 
       const shapeId = SHAPE_KEYS.includes(rec.data.config?.shape) ? rec.data.config.shape : 'bauble';
       const slot = poolCounts[shapeId];
-      if (slot >= MAX_INSTANCED_CAPACITY) continue;
+      if (slot >= this.poolCapacity) continue;
 
       const pool = this.instancedPools[shapeId];
       pool.slotToId.push(rec.id);
@@ -462,7 +468,7 @@ export class ChristmasTree {
       poolCounts[shapeId] = slot + 1;
 
       // Gold Crown Cap matrix
-      if (capIdx < MAX_INSTANCED_CAPACITY) {
+      if (capIdx < this.poolCapacity) {
         const capY = getShapeTopperY(shapeId) * scale + 0.015 * scale;
         dummy.position.set(rec.basePos.x, rec.basePos.y + capY, rec.basePos.z);
         dummy.rotation.set(0, rec.rotY, 0);
@@ -473,7 +479,7 @@ export class ChristmasTree {
       }
 
       // Own-Color Glow Halo Cloud vertex
-      if (glowIdx < MAX_INSTANCED_CAPACITY) {
+      if (glowIdx < this.poolCapacity) {
         const glowCol = computeTrueGlowColor(rec.data.config?.primaryColor || '#A61C2B');
         glowPosArr[glowIdx * 3 + 0] = rec.basePos.x;
         glowPosArr[glowIdx * 3 + 1] = rec.basePos.y;
@@ -558,11 +564,11 @@ export class ChristmasTree {
 
   buildHyperrealisticPineCanopy() {
     const boughGeo = createCrossedBoughGeometry();
-    const pineTex = createPineBoughTexture(true);
+    const pineTex = createPineBoughTexture(true, this.isMobile);
 
     const boughMat = new THREE.MeshStandardMaterial({
       map: pineTex,
-      alphaTest: 0.32,
+      alphaTest: 0.34,
       side: THREE.DoubleSide,
       roughness: 0.78,
       metalness: 0.04,
@@ -573,23 +579,24 @@ export class ChristmasTree {
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
-    const tiers = 28;
+    // Adaptive Mobile LOD: slightly wider boughs on 19 tiers cuts GPU alpha-overdraw in half while looking equally lush!
+    const tiers = this.isMobile ? 19 : 26;
     const goldenAngle = 2.39996323;
 
     for (let tier = 0; tier < tiers; tier++) {
       const t = tier / (tiers - 1);
       const y = THREE.MathUtils.lerp(this.baseY + 0.08, this.topY - 0.16, t);
       const tierRadius = this.getRadiusAtHeight(y);
-      const count = Math.max(6, Math.round(THREE.MathUtils.lerp(28, 7, t)));
+      const count = Math.max(5, Math.round(THREE.MathUtils.lerp(this.isMobile ? 17 : 26, 6, t)));
 
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * Math.PI * 2 + tier * goldenAngle + Math.sin(i * 4.3 + tier) * 0.14;
-        const layers = t < 0.82 ? 2 : 1;
+        const layers = !this.isMobile && t < 0.82 ? 2 : 1;
 
         for (let l = 0; l < layers; l++) {
           const isOuter = l === layers - 1;
-          const length = tierRadius * (isOuter ? 1.04 : 0.72) * (0.9 + ((i * 19 + tier * 7) % 10) * 0.02);
-          const width = Math.max(0.5, length * 0.62);
+          const length = tierRadius * (isOuter ? 1.06 : 0.72) * (0.9 + ((i * 19 + tier * 7) % 10) * 0.02);
+          const width = Math.max(0.55, length * (this.isMobile ? 0.76 : 0.62));
 
           const startR = isOuter ? tierRadius * 0.06 : 0.02;
           dummy.position.set(
@@ -629,8 +636,9 @@ export class ChristmasTree {
     }
 
     const instanced = new THREE.InstancedMesh(boughGeo, boughMat, matrices.length);
-    instanced.castShadow = true;
-    instanced.receiveShadow = true;
+    // Avoid expensive alpha-tested pine shadow rasterization on mobile GPUs!
+    instanced.castShadow = !this.isMobile;
+    instanced.receiveShadow = !this.isMobile;
 
     for (let i = 0; i < matrices.length; i++) {
       instanced.setMatrixAt(i, matrices[i]);
@@ -723,12 +731,16 @@ export class ChristmasTree {
     );
     this.root.add(this.ledHaloPoints);
 
-    [
-      [2.6, 3.6, 2.8],
-      [-2.5, 5.8, 2.2],
-      [0.4, 8.2, -2.2],
-    ].forEach(([x, y, z]) => {
-      const pl = new THREE.PointLight(0xffdca0, 1.35, 11, 1.6);
+    // Soft warm fill lights (1 light on mobile vs 3 on desktop to keep mobile fragment shader ultra-fast!)
+    const fillCoords = this.isMobile
+      ? [[0.8, 5.4, 3.6]]
+      : [
+          [2.6, 3.6, 2.8],
+          [-2.5, 5.8, 2.2],
+          [0.4, 8.2, -2.2],
+        ];
+    fillCoords.forEach(([x, y, z]) => {
+      const pl = new THREE.PointLight(0xffdca0, this.isMobile ? 2.1 : 1.35, 13, 1.5);
       pl.position.set(x, y, z);
       this.root.add(pl);
       this.ledWarmFillLights.push(pl);
@@ -873,9 +885,13 @@ export class ChristmasTree {
     this.topStarHalo.scale.set(2.1, 2.1, 1);
     this.topStarGroup.add(this.topStarHalo);
 
-    this.topStarGlowLight = new THREE.PointLight(0xffe49c, 1.8, 11, 1.5);
-    this.topStarGlowLight.position.y = 0.48;
-    this.topStarGroup.add(this.topStarGlowLight);
+    this.topStarGlowLight = this.isMobile
+      ? { intensity: 0 }
+      : new THREE.PointLight(0xffe49c, 1.8, 11, 1.5);
+    if (!this.isMobile) {
+      this.topStarGlowLight.position.y = 0.48;
+      this.topStarGroup.add(this.topStarGlowLight);
+    }
 
     this.topStarPickTarget = new THREE.Mesh(
       new THREE.SphereGeometry(0.85, 12, 12),

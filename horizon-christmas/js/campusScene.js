@@ -211,8 +211,9 @@ function createPalmTree(scale = 1) {
 }
 
 export class CampusScene {
-  constructor(scene) {
+  constructor(scene, isMobile = false) {
     this.scene = scene;
+    this.isMobile = isMobile;
     this.root = new THREE.Group();
     this.scene.add(this.root);
 
@@ -241,16 +242,18 @@ export class CampusScene {
 
     this.lights.sun = new THREE.DirectionalLight(0xfff3dd, 1.65);
     this.lights.sun.position.set(24, 36, 26);
-    this.lights.sun.castShadow = true;
-    this.lights.sun.shadow.mapSize.set(2048, 2048);
-    this.lights.sun.shadow.camera.near = 2;
-    this.lights.sun.shadow.camera.far = 120;
-    const d = 38;
-    this.lights.sun.shadow.camera.left = -d;
-    this.lights.sun.shadow.camera.right = d;
-    this.lights.sun.shadow.camera.top = d;
-    this.lights.sun.shadow.camera.bottom = -d;
-    this.lights.sun.shadow.bias = -0.0005;
+    if (!this.isMobile) {
+      this.lights.sun.castShadow = true;
+      this.lights.sun.shadow.mapSize.set(1024, 1024);
+      this.lights.sun.shadow.camera.near = 2;
+      this.lights.sun.shadow.camera.far = 110;
+      const d = 36;
+      this.lights.sun.shadow.camera.left = -d;
+      this.lights.sun.shadow.camera.right = d;
+      this.lights.sun.shadow.camera.top = d;
+      this.lights.sun.shadow.camera.bottom = -d;
+      this.lights.sun.shadow.bias = -0.0005;
+    }
     this.scene.add(this.lights.sun);
 
     this.lights.fill = new THREE.DirectionalLight(0x93c5fd, 0.52);
@@ -261,9 +264,14 @@ export class CampusScene {
     this.lights.treeWarm.position.set(4.5, 7.2, 6.4);
     this.scene.add(this.lights.treeWarm);
 
-    this.lights.treeRim = new THREE.PointLight(0x7dd3fc, 1.0, 26, 1.5);
-    this.lights.treeRim.position.set(-5.8, 8.8, -4.0);
-    this.scene.add(this.lights.treeRim);
+    // Skip secondary rim PointLight on mobile to minimize per-pixel fragment shader cost
+    this.lights.treeRim = this.isMobile
+      ? { intensity: 0 }
+      : new THREE.PointLight(0x7dd3fc, 1.0, 26, 1.5);
+    if (!this.isMobile) {
+      this.lights.treeRim.position.set(-5.8, 8.8, -4.0);
+      this.scene.add(this.lights.treeRim);
+    }
   }
 
   buildGroundAndRoads() {
@@ -786,7 +794,7 @@ export class CampusScene {
   }
 
   buildSnowfall() {
-    const count = 950;
+    const count = this.isMobile ? 340 : 880;
     const positions = new Float32Array(count * 3);
     this.snowVelocities = new Float32Array(count * 3);
 
