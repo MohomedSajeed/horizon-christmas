@@ -652,8 +652,9 @@ class HorizonChristmasApp {
     // Confirm previewed branch spot into Draft Tray (up to 3 ornaments before signing!)
     document.getElementById('btn-confirm-spot').addEventListener('click', () => this.confirmCurrentSpot());
 
-    // Mobile Full-Screen Placement Mode Controls (Collapses studio panel so the tree is 100% unobstructed!)
+    // Mobile Full-Screen Placement Mode Controls (Full-screen editor -> collapses cleanly to tiny bar while placing!)
     document.getElementById('btn-mobile-place-mode').addEventListener('click', () => this.setMobilePlaceMode(true));
+    document.getElementById('btn-mobile-place-inline').addEventListener('click', () => this.setMobilePlaceMode(true));
     document.getElementById('btn-mobile-edit-design').addEventListener('click', () => this.setMobilePlaceMode(false));
     document.getElementById('btn-mobile-confirm-spot').addEventListener('click', () => this.confirmCurrentSpot());
     document.getElementById('btn-mobile-finish').addEventListener('click', () => {

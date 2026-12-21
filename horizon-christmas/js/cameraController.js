@@ -37,17 +37,14 @@ export class CameraController {
   }
 
   setStudioPanelOpen(isOpen, isMobileMinimized = false) {
-    if (!isOpen || isMobileMinimized) {
+    if (!isOpen || isMobileMinimized || window.innerWidth < 768) {
+      // Mobile uses full-screen editor + collapsed placement bar, so keep tree centered cleanly!
       this.targetPanelShiftX = 0;
       this.targetPanelShiftY = 0;
-    } else if (window.innerWidth >= 768) {
+    } else {
       // Desktop: shift tree smoothly to the left half
       this.targetPanelShiftX = 0.19;
       this.targetPanelShiftY = 0;
-    } else {
-      // Mobile sheet open: shift tree cleanly upward into the top half!
-      this.targetPanelShiftX = 0;
-      this.targetPanelShiftY = 0.22;
     }
   }
 
