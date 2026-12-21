@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="55%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#991B1B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer festive ring -->
+  <circle cx="110" cy="110" r="102" fill="#0F172A" stroke="url(#goldGrad)" stroke-width="5"/>
+  <circle cx="110" cy="110" r="93" fill="none" stroke="rgba(253,230,138,0.35)" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+  <!-- Laurel festive arcs -->
+  <path d="M36 135 C28 90, 52 46, 92 34" fill="none" stroke="#22C55E" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+  <path d="M184 135 C192 90, 168 46, 128 34" fill="none" stroke="#22C55E" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+  <circle cx="42" cy="86" r="4" fill="#EF4444"/>
+  <circle cx="178" cy="86" r="4" fill="#EF4444"/>
+  <circle cx="62" cy="52" r="3.5" fill="#FDE68A"/>
+  <circle cx="158" cy="52" r="3.5" fill="#FDE68A"/>
+
+  <!-- Central Crest Shield (Placeholder - Replace with Official Horizon Campus Logo) -->
+  <path d="M68 58 L152 58 L152 114 C152 146 110 166 110 166 C110 166 68 146 68 114 Z" fill="url(#shieldGrad)" stroke="url(#goldGrad)" stroke-width="4"/>
+  <!-- Red diagonal sash -->
+  <path d="M72 78 L148 112 L148 126 L72 92 Z" fill="url(#redGrad)" opacity="0.92"/>
+  <!-- Torch / Flame / Star Icon -->
+  <polygon points="110,68 115,82 130,82 118,91 122,106 110,97 98,106 102,91 90,82 105,82" fill="url(#goldGrad)"/>
+  <path d="M96 130 Q110 120 124 130 L120 144 Q110 137 100 144 Z" fill="#F8FAFC" opacity="0.92"/>
+
+  <!-- Top Festive Star -->
+  <polygon points="110,20 113,29 123,29 115,35 118,44 110,38 102,44 105,35 97,29 107,29" fill="url(#goldGrad)"/>
+
+  <!-- Ribbon Banner -->
+  <path d="M36 162 Q110 182 184 162 L177 186 Q110 204 43 186 Z" fill="url(#redGrad)" stroke="url(#goldGrad)" stroke-width="2.5"/>
+  <text x="110" y="182" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="14" letter-spacing="1.6" fill="#FEF3C7">HORIZON CAMPUS</text>
+  <text x="110" y="203" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="8.5" letter-spacing="2" fill="#FDE68A" opacity="0.85">PLACEHOLDER LOGO</text>
+</svg>

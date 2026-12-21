@@ -1,0 +1,217 @@
+/* Horizon Campus — Editorial Minimalist Luxury Styles */
+
+:root {
+  --surface: rgba(11, 15, 25, 0.72);
+  --surface-strong: rgba(11, 15, 25, 0.88);
+  --hairline: rgba(255, 255, 255, 0.11);
+  --hairline-strong: rgba(255, 255, 255, 0.22);
+  --ivory: #f5f2eb;
+  --muted: #9aa3b2;
+  --gold: #d4a656;
+  --crimson: #a61c2b;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #091124;
+  color: var(--ivory);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.font-serif-editorial {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+#scene-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* Whisper-soft dark glass surfaces with hairline borders */
+.panel-surface {
+  background: var(--surface);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+}
+
+.panel-strong {
+  background: var(--surface-strong);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+}
+
+.nav-pill {
+  background: rgba(11, 15, 25, 0.52);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--hairline);
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.nav-pill:hover {
+  background: rgba(20, 27, 42, 0.78);
+  border-color: var(--hairline-strong);
+}
+
+/* Primary Editorial CTA */
+.btn-primary {
+  background: var(--ivory);
+  color: #0b0f19;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: transform 0.16s ease, opacity 0.16s ease, background 0.16s ease;
+}
+.btn-primary:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+.btn-primary:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.btn-gold-accent {
+  background: linear-gradient(135deg, #d8ad60, #b88738);
+  color: #0b0f19;
+  font-weight: 600;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+.btn-gold-accent:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--hairline);
+  color: var(--ivory);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--hairline-strong);
+}
+
+/* Minimal studio option chips */
+.studio-chip {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--hairline);
+  color: #cbd5e1;
+  transition: all 0.15s ease;
+}
+.studio-chip:hover {
+  border-color: rgba(212, 166, 86, 0.45);
+  color: var(--ivory);
+  background: rgba(255, 255, 255, 0.06);
+}
+.studio-chip.active {
+  background: rgba(212, 166, 86, 0.14);
+  border-color: var(--gold);
+  color: #fff8e7;
+}
+
+/* Minimal studio tab bar */
+.studio-tab {
+  color: var(--muted);
+  border-bottom: 1.5px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.studio-tab.active {
+  color: var(--ivory);
+  border-bottom-color: var(--gold);
+}
+
+/* Color swatch */
+.swatch-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.swatch-dot:hover {
+  transform: scale(1.12);
+}
+.swatch-dot.active {
+  border-color: var(--ivory);
+  box-shadow: 0 0 0 2px rgba(212, 166, 86, 0.7);
+  transform: scale(1.14);
+}
+
+/* Sleek thin scrollbar */
+.thin-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 99px;
+}
+
+/* Hover tooltip */
+#hover-tooltip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 45;
+  transform: translate(-50%, -130%);
+  transition: opacity 0.12s ease;
+}
+
+/* Drag ghost cursor indicator when dragging from preview to tree */
+#drag-ghost-pill {
+  position: fixed;
+  pointer-events: none;
+  z-index: 70;
+  transform: translate(-50%, -140%);
+}
+
+/* Slide-in transitions */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.anim-in {
+  animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Side studio drawer transition */
+#studio-drawer {
+  transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+}
+#studio-drawer.drawer-closed {
+  transform: translateX(108%);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  #studio-drawer.drawer-closed {
+    transform: translateY(108%);
+  }
+}
+
+input, textarea, select {
+  user-select: text;
+}

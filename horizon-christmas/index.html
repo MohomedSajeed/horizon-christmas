@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Horizon Campus — Help Us Decorate the Tree</title>
+
+  <!-- Refined Editorial Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./css/styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fullscreen 3D Canvas -->
+  <canvas id="scene-canvas"></canvas>
+
+  <!-- ========================================================= -->
+  <!-- INTRO CINEMATIC OVERLAY (Minimal Editorial)               -->
+  <!-- ========================================================= -->
+  <div id="intro-overlay" class="fixed inset-0 z-40 pointer-events-none flex flex-col items-center justify-between py-9 px-6 transition-opacity duration-700">
+    <div class="text-center">
+      <div class="text-[11px] uppercase tracking-[0.28em] text-amber-200/80 font-medium">Horizon Campus</div>
+      <div class="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#f5f2eb] tracking-wide mt-1">
+        Help Us Decorate the Tree
+      </div>
+    </div>
+
+    <button id="btn-skip-intro" class="pointer-events-auto nav-pill px-4 py-1.5 rounded-full text-xs font-medium text-slate-200 tracking-wide">
+      Skip intro
+    </button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MINIMALISTIC TOP NAVIGATION BAR                           -->
+  <!-- ========================================================= -->
+  <header id="main-hud" class="fixed top-0 left-0 right-0 z-30 px-4 sm:px-6 py-4 pointer-events-none opacity-0 transition-opacity duration-500">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
+      <!-- Left: Official Horizon Campus White Crest + Minimal Count -->
+      <div class="pointer-events-auto flex items-center gap-3 nav-pill rounded-full pl-3 pr-4 py-1.5">
+        <img src="./assets/horizon-logo-white.png" alt="Horizon Campus" class="h-8 w-auto object-contain mix-blend-screen shrink-0" />
+        <div class="flex items-baseline gap-2.5">
+          <span class="font-serif-editorial text-base sm:text-lg font-semibold tracking-wide text-[#f5f2eb] hidden sm:inline">Horizon Campus</span>
+          <span class="hidden sm:inline text-white/20">|</span>
+          <span class="text-[11px] text-slate-300 font-medium tracking-wide">
+            <strong id="hud-ornament-count" class="text-[#e7c580] font-semibold">0</strong> ornaments
+          </span>
+        </div>
+      </div>
+
+      <!-- Right: Clean Monochrome Icon Controls -->
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <!-- Expandable Student Search -->
+        <div class="relative flex items-center">
+          <div id="search-box-wrap" class="hidden mr-1.5">
+            <input
+              id="student-search-input"
+              type="text"
+              placeholder="Search student name..."
+              autocomplete="off"
+              class="nav-pill text-xs text-white placeholder-slate-400 rounded-full px-3.5 py-2 w-44 sm:w-56 focus:outline-none focus:border-amber-300/60"
+            />
+            <div id="search-results" class="hidden absolute right-0 mt-2 w-64 max-h-60 overflow-y-auto thin-scroll panel-strong rounded-2xl p-1.5 z-50"></div>
+          </div>
+          <button id="btn-toggle-search" title="Find a student" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+        </div>
+
+        <!-- Sky Lighting -->
+        <button id="btn-sky-mode" title="Change lighting" class="nav-pill h-9 px-3 rounded-full flex items-center gap-1.5 text-xs font-medium text-slate-200">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span id="sky-mode-label" class="hidden md:inline">Twilight</span>
+        </button>
+
+        <!-- Replay Drone View -->
+        <button id="btn-drone-view" title="Campus overview" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+
+        <!-- Screenshot & Share -->
+        <button id="btn-open-share" title="Capture & share" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        </button>
+
+        <!-- Guide / Instructions -->
+        <button id="btn-open-guide" title="How it works" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+
+        <!-- Christmas Music Toggle -->
+        <button id="btn-music" title="Toggle Christmas music" class="nav-pill h-9 px-3 rounded-full flex items-center gap-1.5 text-xs font-medium text-[#e7c580]">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span id="music-status-label" class="hidden lg:inline">Music</span>
+        </button>
+
+        <!-- Audio Toggle -->
+        <button id="btn-sound" title="Mute all audio" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
+          <svg id="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <svg id="icon-sound-off" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+
+        <!-- Admin Moderation Drawer (Discreet Lock Icon) -->
+        <button id="btn-open-admin" title="Moderation panel" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-amber-200">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM MINIMAL ACTION DOCK                                -->
+  <!-- ========================================================= -->
+  <div id="bottom-dock" class="fixed bottom-5 left-0 right-0 z-25 px-4 pointer-events-none flex flex-col items-center gap-2.5 opacity-0 transition-opacity duration-500">
+    <!-- Top Star Wish Callout (Shown after student finishes decorating!) -->
+    <button id="star-unlocked-banner" class="hidden pointer-events-auto panel-surface border-amber-300/40 rounded-full px-4 py-2 text-xs font-medium text-[#f5e1b5] flex items-center gap-2 hover:bg-slate-900/80 transition">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="#d4a656" stroke="#d4a656" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>Tap the Top Star for your Horizon Campus wish</span>
+    </button>
+
+    <div class="pointer-events-auto flex items-center gap-2">
+      <button id="btn-open-studio" class="btn-primary text-xs sm:text-sm px-6 py-3 rounded-full shadow-2xl flex items-center gap-2">
+        <span id="btn-studio-label">Help Decorate the Tree</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </button>
+
+      <button id="btn-reset-camera" class="hidden nav-pill text-xs font-medium text-slate-200 px-4 py-3 rounded-full">
+        Reset view
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MINIMALISTIC ONBOARDING / INSTRUCTIONS POPUP              -->
+  <!-- ========================================================= -->
+  <div id="guide-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel-strong w-full max-w-md rounded-3xl p-6 sm:p-7 anim-in">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.26em] text-[#d4a656] font-semibold">Horizon Campus • 2026</div>
+          <h2 class="font-serif-editorial text-3xl font-semibold text-[#f5f2eb] mt-1">Help Us Decorate the Tree</h2>
+        </div>
+        <button id="btn-close-guide" class="text-slate-400 hover:text-white p-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="mt-6 space-y-4">
+        <div class="flex items-start gap-3.5">
+          <span class="text-xs font-semibold text-[#d4a656] mt-0.5 w-5 shrink-0">01</span>
+          <div>
+            <div class="text-sm font-medium text-[#f5f2eb]">Compose your ornament</div>
+            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">Choose a base piece and layer charms like a gingerbread man, snowman, or silk bow.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3.5">
+          <span class="text-xs font-semibold text-[#d4a656] mt-0.5 w-5 shrink-0">02</span>
+          <div>
+            <div class="text-sm font-medium text-[#f5f2eb]">Click or drag onto an open branch</div>
+            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">Preview your ornament directly on the tree before placing. Hang up to 3 ornaments.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3.5">
+          <span class="text-xs font-semibold text-[#d4a656] mt-0.5 w-5 shrink-0">03</span>
+          <div>
+            <div class="text-sm font-medium text-[#f5f2eb]">Sign & tap the Top Star</div>
+            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">Add your name once finished, then click the golden star at the top for your Horizon wish.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-7 flex items-center gap-2.5">
+        <button id="btn-guide-start" class="flex-1 btn-primary text-xs sm:text-sm py-3 rounded-full">
+          Start Decorating
+        </button>
+        <button id="btn-guide-explore" class="btn-ghost text-xs font-medium px-4 py-3 rounded-full text-slate-300">
+          Explore
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SPLIT-SCREEN SIDE DECORATION STUDIO (Tree visible on left!) -->
+  <!-- ========================================================= -->
+  <aside id="studio-drawer" class="drawer-closed fixed bottom-0 left-0 right-0 md:top-20 md:bottom-5 md:left-auto md:right-5 md:w-[370px] z-35 panel-strong rounded-t-3xl md:rounded-3xl flex flex-col max-h-[62vh] md:max-h-none overflow-hidden">
+    <!-- Minimal Header -->
+    <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0">
+      <div>
+        <h3 class="font-serif-editorial text-xl font-semibold text-[#f5f2eb] leading-none">Ornament Studio</h3>
+        <p id="studio-step-hint" class="text-[11px] text-slate-400 mt-1">Click any open branch or drag the preview below.</p>
+      </div>
+      <button id="btn-close-studio" class="text-slate-400 hover:text-white p-1.5 rounded-full hover:bg-white/5 transition">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <!-- Compact Live 3D Ornament Preview + Drag-to-Tree Handle -->
+    <div class="px-5 pt-3 pb-2.5 border-b border-white/10 bg-black/20 shrink-0">
+      <div class="flex items-center gap-3">
+        <div id="preview-canvas-host" class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-950/70 border border-white/10 shrink-0 overflow-hidden relative"></div>
+        <div class="flex-1 min-w-0 space-y-2">
+          <div class="text-xs text-slate-300 leading-snug" id="placement-status-text">
+            Tap a branch on the tree — or drag below to place.
+          </div>
+          <!-- Drag-and-Drop Handle onto the 3D Tree -->
+          <button id="btn-drag-to-tree" type="button" class="w-full btn-ghost text-[11px] font-medium py-2 px-3 rounded-xl flex items-center justify-center gap-2 cursor-grab active:cursor-grabbing text-[#f5e1b5] border-amber-300/30">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 9l-3 3 3 3"/><path d="M9 5l3-3 3 3"/><path d="M15 19l-3 3-3-3"/><path d="M19 9l3 3-3 3"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+            <span>Drag onto Tree</span>
+          </button>
+          <button id="btn-confirm-spot" type="button" disabled class="w-full btn-gold-accent disabled:opacity-35 disabled:pointer-events-none text-xs py-2 px-3 rounded-xl">
+            Confirm Spot (<span id="draft-count-inline">0</span>/3)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean 3-Tab Switcher (Simple, Zero Clutter!) -->
+    <div class="px-5 border-b border-white/10 flex items-center gap-6 shrink-0">
+      <button data-studio-tab="base" class="studio-tab active text-xs font-medium py-2.5">Base</button>
+      <button data-studio-tab="charms" class="studio-tab text-xs font-medium py-2.5">Add Items</button>
+      <button data-studio-tab="finish" class="studio-tab text-xs font-medium py-2.5">Palette</button>
+    </div>
+
+    <!-- Tab Panels -->
+    <div class="flex-1 overflow-y-auto thin-scroll px-5 py-4">
+      <!-- TAB 1: Base Shape -->
+      <div id="tab-panel-base" class="space-y-4">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Select base ornament</div>
+          <div id="shape-options" class="grid grid-cols-2 gap-2"></div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Surface finish</div>
+          <div id="material-options" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Multi-Item Composer (Add Gingerbread Man, Snowman, Bow, Holly, etc.) -->
+      <div id="tab-panel-charms" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Combine items on this ornament</div>
+          <span id="charm-counter" class="text-[11px] text-[#d4a656]">2 selected</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">Select multiple items to pair together — for example, a bauble with a gingerbread man and silk bow.</p>
+        <div id="charm-options" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- TAB 3: Colors, Pattern & Monogram -->
+      <div id="tab-panel-finish" class="hidden space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400">Primary tone</span>
+            <input id="primary-color-picker" type="color" value="#A61C2B" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" />
+          </div>
+          <div id="primary-color-swatches" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400">Accent trim</span>
+            <input id="accent-color-picker" type="color" value="#C9973E" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" />
+          </div>
+          <div id="accent-color-swatches" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Pattern</div>
+          <div id="pattern-options" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">Monogram (optional, max 2 letters)</div>
+          <input
+            id="input-initials"
+            type="text"
+            maxlength="2"
+            placeholder="HC"
+            class="w-full bg-white/5 border border-white/10 focus:border-amber-300/60 rounded-xl px-3 py-2 text-xs text-white uppercase tracking-[0.2em] focus:outline-none"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Draft Tray (Max 3 Ornaments) + Finish & Sign CTA -->
+    <div class="px-5 py-3.5 border-t border-white/10 bg-black/25 space-y-2.5 shrink-0">
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="text-slate-400">Your ornaments on the tree</span>
+        <span class="text-[#d4a656] font-medium"><span id="draft-count-footer">0</span> / 3 placed</span>
+      </div>
+
+      <div id="draft-slots-row" class="flex items-center gap-1.5"></div>
+
+      <button id="btn-open-finalize" disabled class="w-full btn-primary disabled:opacity-35 disabled:pointer-events-none text-xs py-2.5 rounded-full">
+        Finish & Sign Your Ornaments
+      </button>
+    </div>
+  </aside>
+
+  <!-- ========================================================= -->
+  <!-- FINALIZE & SIGN MODAL (Shown ONLY after placing 1–3 items) -->
+  <!-- ========================================================= -->
+  <div id="finalize-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="panel-strong w-full max-w-md rounded-3xl p-6 sm:p-7 anim-in">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.25em] text-[#d4a656] font-semibold">Final Step</div>
+          <h3 class="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#f5f2eb] mt-1">Sign Your Ornaments</h3>
+        </div>
+        <button id="btn-close-finalize" class="text-slate-400 hover:text-white p-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-400 mt-1.5">
+        Your name will appear when fellow students hover or click your ornaments on the tree.
+      </p>
+
+      <div class="mt-5 space-y-3.5">
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">Full Name</label>
+          <input
+            id="input-student-name"
+            type="text"
+            maxlength="40"
+            placeholder="Enter your name"
+            class="w-full bg-white/5 border border-white/15 focus:border-amber-300/60 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">Faculty / Campus</label>
+          <select
+            id="input-faculty"
+            class="w-full bg-slate-900 border border-white/15 focus:border-amber-300/60 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none"
+          ></select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">Holiday Note (optional)</label>
+          <input
+            id="input-student-note"
+            type="text"
+            maxlength="90"
+            placeholder="Share a warm holiday message..."
+            class="w-full bg-white/5 border border-white/15 focus:border-amber-300/60 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+          />
+        </div>
+
+        <p id="finalize-error" class="hidden text-xs text-rose-400 font-medium"></p>
+      </div>
+
+      <div class="mt-6 flex items-center gap-2.5">
+        <button id="btn-publish-ornaments" class="flex-1 btn-primary text-xs sm:text-sm py-3 rounded-full">
+          Publish to the Tree
+        </button>
+        <button id="btn-cancel-finalize" class="btn-ghost text-xs font-medium px-4 py-3 rounded-full text-slate-300">
+          Back
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SANTA INTERACTIVE GUIDE BUBBLE (Projected above Santa!)   -->
+  <!-- ========================================================= -->
+  <div id="santa-bubble" class="hidden fixed z-25 pointer-events-none -translate-x-1/2 -translate-y-full transition-opacity duration-300 max-w-[235px]">
+    <div class="panel-strong rounded-2xl px-3.5 py-2.5 border-[#d4a656]/40 shadow-2xl">
+      <div class="text-[9px] uppercase tracking-[0.22em] text-[#d4a656] font-semibold">Santa</div>
+      <p id="santa-bubble-text" class="text-[11px] text-[#f5f2eb] leading-snug mt-0.5"></p>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- HOVER NAME TOOLTIP                                        -->
+  <!-- ========================================================= -->
+  <div id="hover-tooltip" class="hidden panel-strong rounded-xl px-3.5 py-2 border-white/15">
+    <div id="tooltip-name" class="text-xs font-semibold text-[#f5f2eb] leading-tight"></div>
+    <div id="tooltip-sub" class="text-[11px] text-slate-400 mt-0.5"></div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- DRAG-TO-TREE FLOATING CURSOR PILL                         -->
+  <!-- ========================================================= -->
+  <div id="drag-ghost-pill" class="hidden panel-strong rounded-full px-3.5 py-1.5 text-[11px] font-medium text-[#f5e1b5] border-amber-300/50">
+    Release on an open branch
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- CLICKED ORNAMENT ZOOM INSPECTOR CARD                      -->
+  <!-- ========================================================= -->
+  <div id="inspector-card" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 sm:bottom-24 z-30 w-[90vw] max-w-xs panel-strong rounded-3xl p-5 anim-in">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="text-[10px] uppercase tracking-[0.22em] text-[#d4a656] font-semibold">Ornament</div>
+        <h3 id="insp-name" class="font-serif-editorial text-2xl font-semibold text-[#f5f2eb] mt-0.5 leading-snug"></h3>
+        <p id="insp-faculty" class="text-xs text-slate-400"></p>
+      </div>
+      <button id="btn-close-inspector" class="text-slate-400 hover:text-white p-1">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <p id="insp-note" class="hidden mt-3 text-xs text-slate-200 italic border-l-2 border-[#d4a656]/60 pl-3 leading-relaxed"></p>
+    <div id="insp-meta" class="mt-3 flex flex-wrap gap-1.5 text-[10px] text-slate-300"></div>
+
+    <div class="mt-4 flex items-center gap-2">
+      <button id="btn-insp-share" class="flex-1 btn-primary text-xs py-2.5 rounded-full">Share</button>
+      <button id="btn-insp-back" class="btn-ghost text-xs font-medium px-4 py-2.5 rounded-full">Back</button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TOP STAR PERSONALIZED WISH CARD MODAL                     -->
+  <!-- ========================================================= -->
+  <div id="wish-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="panel-strong relative w-full max-w-md rounded-3xl p-7 sm:p-8 text-center anim-in border-[#d4a656]/40">
+      <button id="btn-close-wish" class="absolute top-5 right-5 text-slate-400 hover:text-white p-1">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <!-- Official Horizon Campus White Crest Logo -->
+      <div class="flex justify-center mb-4">
+        <img
+          id="wish-logo-img"
+          src="./assets/horizon-logo-white.png"
+          alt="Horizon Campus Official Logo"
+          class="h-24 w-auto object-contain mix-blend-screen"
+        />
+      </div>
+
+      <div class="text-[10px] uppercase tracking-[0.28em] text-[#d4a656] font-semibold">Horizon Campus</div>
+      <h2 class="font-serif-editorial text-4xl font-semibold text-[#f5f2eb] mt-1">Season’s Greetings</h2>
+
+      <div class="mt-2 text-xs uppercase tracking-[0.18em] text-slate-300">
+        For <span id="wish-student-name" class="text-[#f5e1b5] font-semibold">Student</span>
+      </div>
+
+      <div class="w-12 h-px bg-[#d4a656]/50 mx-auto my-5"></div>
+
+      <p id="wish-message-text" class="text-sm sm:text-[15px] text-slate-200 leading-relaxed font-normal"></p>
+
+      <div class="mt-7 flex items-center gap-2.5">
+        <button id="btn-download-wish" class="flex-1 btn-primary text-xs py-3 rounded-full">Save Card</button>
+        <button id="btn-share-wish" class="flex-1 btn-gold-accent text-xs py-3 rounded-full">Share Wish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREENSHOT & SHARE MODAL                                  -->
+  <!-- ========================================================= -->
+  <div id="share-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="panel-strong w-full max-w-lg rounded-3xl overflow-hidden anim-in">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <h3 class="font-serif-editorial text-xl font-semibold text-[#f5f2eb]">Capture & Share</h3>
+        <button id="btn-close-share" class="text-slate-400 hover:text-white p-1">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto thin-scroll">
+        <div class="rounded-2xl overflow-hidden border border-white/10 bg-slate-950 aspect-video flex items-center justify-center">
+          <img id="share-preview-img" src="" alt="Horizon Campus Christmas Tree" class="w-full h-full object-contain" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] uppercase tracking-wider text-slate-400">Message</label>
+            <button id="btn-refresh-snapshot" class="text-[11px] text-[#d4a656] hover:underline">Apply to image</button>
+          </div>
+          <textarea
+            id="share-message-input"
+            rows="2"
+            class="w-full bg-white/5 border border-white/15 focus:border-amber-300/60 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none resize-none"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-download-snapshot" class="btn-primary text-xs py-2.5 rounded-full">Download PNG</button>
+          <button id="btn-native-share" class="btn-gold-accent text-xs py-2.5 rounded-full">Share</button>
+          <button id="btn-whatsapp-share" class="btn-ghost text-xs py-2.5 rounded-full text-slate-200">WhatsApp</button>
+          <button id="btn-copy-caption" class="btn-ghost text-xs py-2.5 rounded-full text-slate-200">Copy Caption</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ADMIN MODERATION & CONTENT MANAGEMENT MODAL               -->
+  <!-- ========================================================= -->
+  <div id="admin-modal" class="hidden fixed inset-0 z-55 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="panel-strong w-full max-w-2xl max-h-[85vh] rounded-3xl overflow-hidden flex flex-col anim-in">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.24em] text-[#d4a656] font-semibold">Moderation</div>
+          <h3 class="font-serif-editorial text-2xl font-semibold text-[#f5f2eb]">Tree Management</h3>
+        </div>
+        <button id="btn-close-admin" class="text-slate-400 hover:text-white p-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- PIN Gate -->
+      <div id="admin-pin-gate" class="p-6 space-y-4">
+        <p class="text-xs text-slate-400">Enter the administrator PIN to review, auto-screen, or delete ornaments and wishes. (Local default: <code class="text-amber-200">horizon2026</code>)</p>
+        <div class="flex items-center gap-2.5">
+          <input id="admin-pin-input" type="password" placeholder="Admin PIN" class="flex-1 bg-white/5 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-300/60" />
+          <button id="btn-admin-unlock" class="btn-primary text-xs px-5 py-2.5 rounded-full">Unlock</button>
+        </div>
+        <p id="admin-pin-error" class="hidden text-xs text-rose-400"></p>
+      </div>
+
+      <!-- Admin Dashboard Content -->
+      <div id="admin-dashboard" class="hidden flex-1 overflow-hidden flex flex-col">
+        <!-- Admin Tab Bar -->
+        <div class="px-6 border-b border-white/10 flex items-center gap-6 shrink-0">
+          <button data-admin-tab="ornaments" class="studio-tab active text-xs font-medium py-3">Ornaments & Moderation</button>
+          <button data-admin-tab="wishes" class="studio-tab text-xs font-medium py-3">Custom Wishes List</button>
+        </div>
+
+        <!-- TAB 1: Ornaments & Content Moderation -->
+        <div id="admin-tab-ornaments" class="flex-1 overflow-y-auto thin-scroll p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+              <span>Mode: <strong id="admin-backend-mode" class="text-emerald-400">Local</strong></span>
+              <span class="text-white/20">|</span>
+              <span>On Tree: <strong id="admin-total-count" class="text-white">0</strong></span>
+              <span class="text-white/20">|</span>
+              <span>Auto-Scale: <strong id="admin-scale-readout" class="text-[#e7c580]">100%</strong></span>
+            </div>
+            <button id="btn-admin-clear-all" class="btn-ghost text-[11px] px-3 py-1.5 rounded-full text-rose-300 border-rose-400/30 hover:bg-rose-500/20">
+              Clear All & Reset Turns
+            </button>
+          </div>
+
+          <!-- GPU Instanced Sample Crowd Stress-Test (Up to 6,000–18,000 Ornaments!) -->
+          <div class="bg-white/[0.03] border border-white/10 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider text-[#d4a656] font-semibold">GPU Scale Preview (100 – 18,000)</span>
+              <button id="btn-admin-clear-samples" class="hidden text-[11px] text-rose-300 hover:underline">Remove samples</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-sample-preset="100" class="btn-ghost text-[11px] px-3 py-1.5 rounded-full">100</button>
+              <button type="button" data-sample-preset="500" class="btn-ghost text-[11px] px-3 py-1.5 rounded-full">500</button>
+              <button type="button" data-sample-preset="2000" class="btn-ghost text-[11px] px-3 py-1.5 rounded-full">2,000</button>
+              <button type="button" data-sample-preset="6000" class="btn-ghost text-[11px] px-3 py-1.5 rounded-full">6,000</button>
+              <div class="flex items-center gap-1.5 ml-auto">
+                <input
+                  id="admin-sample-count-input"
+                  type="number"
+                  min="1"
+                  max="18000"
+                  value="1000"
+                  class="w-20 bg-white/5 border border-white/15 rounded-full px-3 py-1 text-xs text-white text-center focus:outline-none focus:border-amber-300/60"
+                />
+                <button id="btn-admin-generate-samples" type="button" class="btn-primary text-[11px] px-3.5 py-1.5 rounded-full">
+                  Preview
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <input id="admin-filter-input" type="text" placeholder="Filter by student name or note..." class="w-full bg-white/5 border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-300/60" />
+
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Published Ornaments & Notes</div>
+            <div id="admin-ornaments-list" class="space-y-2"></div>
+          </div>
+
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Auto-Blocked Submissions Log</div>
+            <div id="admin-mod-log" class="space-y-1.5 text-xs text-slate-400"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Custom Wishes List Manager -->
+        <div id="admin-tab-wishes" class="hidden flex-1 overflow-y-auto thin-scroll p-6 space-y-5">
+          <div class="bg-white/[0.03] border border-white/10 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] uppercase tracking-wider text-[#d4a656] font-semibold">Add New Custom Wish</label>
+              <button id="btn-insert-name-tag" type="button" class="text-[11px] text-slate-300 hover:text-[#f5e1b5] underline underline-offset-2">
+                + Insert {name}
+              </button>
+            </div>
+            <textarea
+              id="admin-new-wish-input"
+              rows="2"
+              placeholder="e.g. Merry Christmas, {name}! Wishing you a bright and joyful year ahead from Horizon Campus."
+              class="w-full bg-white/5 border border-white/15 focus:border-amber-300/60 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none resize-none"
+            ></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">Use <code class="text-amber-200">{name}</code> anywhere to insert the student’s name.</span>
+              <button id="btn-admin-add-wish" type="button" class="btn-primary text-xs px-4 py-2 rounded-full shrink-0">
+                Add Wish
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">Active Top-Star Wishes (<span id="admin-wishes-count">0</span>)</div>
+            </div>
+            <div id="admin-wishes-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Toast Notification -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[65] panel-strong border-white/15 px-4 py-2 rounded-full text-xs font-medium text-[#f5f2eb] text-center max-w-[90vw]"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
