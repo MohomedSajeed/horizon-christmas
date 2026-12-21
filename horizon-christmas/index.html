@@ -23,6 +23,13 @@
   </script>
 </head>
 <body>
+  <!-- Instant Lightweight Loading Splash (hides immediately when 3D scene renders Frame 1) -->
+  <div id="loading-splash" class="fixed inset-0 z-[80] bg-[#091124] flex flex-col items-center justify-center gap-3 transition-opacity duration-500">
+    <img src="./assets/horizon-logo-white.png" alt="Horizon Campus" class="h-16 w-auto mix-blend-screen opacity-90" />
+    <div class="text-[11px] uppercase tracking-[0.26em] text-[#d4a656]">Horizon Campus</div>
+    <div class="text-xs text-slate-400">Loading 3D Christmas Tree…</div>
+  </div>
+
   <!-- Fullscreen 3D Canvas -->
   <canvas id="scene-canvas"></canvas>
 
@@ -45,22 +52,22 @@
   <!-- ========================================================= -->
   <!-- MINIMALISTIC TOP NAVIGATION BAR                           -->
   <!-- ========================================================= -->
-  <header id="main-hud" class="fixed top-0 left-0 right-0 z-30 px-4 sm:px-6 py-4 pointer-events-none opacity-0 transition-opacity duration-500">
-    <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
+  <header id="main-hud" class="fixed top-0 left-0 right-0 z-30 px-2.5 sm:px-6 py-3 sm:py-4 pointer-events-none opacity-0 transition-opacity duration-500">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-2">
       <!-- Left: Official Horizon Campus White Crest + Minimal Count -->
-      <div class="pointer-events-auto flex items-center gap-3 nav-pill rounded-full pl-3 pr-4 py-1.5">
-        <img src="./assets/horizon-logo-white.png" alt="Horizon Campus" class="h-8 w-auto object-contain mix-blend-screen shrink-0" />
-        <div class="flex items-baseline gap-2.5">
+      <div class="pointer-events-auto flex items-center gap-2 sm:gap-3 nav-pill rounded-full pl-2.5 pr-3 sm:pr-4 py-1 sm:py-1.5 shrink-0">
+        <img src="./assets/horizon-logo-white.png" alt="Horizon Campus" class="h-6 sm:h-8 w-auto object-contain mix-blend-screen shrink-0" />
+        <div class="flex items-baseline gap-2">
           <span class="font-serif-editorial text-base sm:text-lg font-semibold tracking-wide text-[#f5f2eb] hidden sm:inline">Horizon Campus</span>
           <span class="hidden sm:inline text-white/20">|</span>
-          <span class="text-[11px] text-slate-300 font-medium tracking-wide">
-            <strong id="hud-ornament-count" class="text-[#e7c580] font-semibold">0</strong> ornaments
+          <span class="text-[11px] text-slate-300 font-medium tracking-wide whitespace-nowrap">
+            <strong id="hud-ornament-count" class="text-[#e7c580] font-semibold">0</strong> <span class="hidden xs:inline sm:inline">ornaments</span>
           </span>
         </div>
       </div>
 
       <!-- Right: Clean Monochrome Icon Controls -->
-      <div class="pointer-events-auto flex items-center gap-1.5">
+      <div class="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
         <!-- Expandable Student Search -->
         <div class="relative flex items-center">
           <div id="search-box-wrap" class="hidden mr-1.5">
@@ -69,51 +76,51 @@
               type="text"
               placeholder="Search student name..."
               autocomplete="off"
-              class="nav-pill text-xs text-white placeholder-slate-400 rounded-full px-3.5 py-2 w-44 sm:w-56 focus:outline-none focus:border-amber-300/60"
+              class="nav-pill text-xs text-white placeholder-slate-400 rounded-full px-3.5 py-2 w-40 sm:w-56 focus:outline-none focus:border-amber-300/60"
             />
             <div id="search-results" class="hidden absolute right-0 mt-2 w-64 max-h-60 overflow-y-auto thin-scroll panel-strong rounded-2xl p-1.5 z-50"></div>
           </div>
-          <button id="btn-toggle-search" title="Find a student" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <button id="btn-toggle-search" title="Find a student" class="nav-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-200">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </button>
         </div>
 
         <!-- Sky Lighting -->
-        <button id="btn-sky-mode" title="Change lighting" class="nav-pill h-9 px-3 rounded-full flex items-center gap-1.5 text-xs font-medium text-slate-200">
+        <button id="btn-sky-mode" title="Change lighting" class="nav-pill w-8 h-8 sm:w-auto sm:h-9 sm:px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-medium text-slate-200">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           <span id="sky-mode-label" class="hidden md:inline">Twilight</span>
         </button>
 
         <!-- Replay Drone View -->
-        <button id="btn-drone-view" title="Campus overview" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <button id="btn-drone-view" title="Campus overview" class="nav-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-200">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
 
         <!-- Screenshot & Share -->
-        <button id="btn-open-share" title="Capture & share" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        <button id="btn-open-share" title="Capture & share" class="nav-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-200">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
         </button>
 
         <!-- Guide / Instructions -->
-        <button id="btn-open-guide" title="How it works" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <button id="btn-open-guide" title="How it works" class="nav-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-200">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </button>
 
         <!-- Christmas Music Toggle -->
-        <button id="btn-music" title="Toggle Christmas music" class="nav-pill h-9 px-3 rounded-full flex items-center gap-1.5 text-xs font-medium text-[#e7c580]">
+        <button id="btn-music" title="Toggle Christmas music" class="nav-pill w-8 h-8 sm:w-auto sm:h-9 sm:px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-medium text-[#e7c580]">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
           <span id="music-status-label" class="hidden lg:inline">Music</span>
         </button>
 
         <!-- Audio Toggle -->
-        <button id="btn-sound" title="Mute all audio" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
-          <svg id="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-          <svg id="icon-sound-off" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        <button id="btn-sound" title="Mute all audio" class="nav-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-200">
+          <svg id="icon-sound-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <svg id="icon-sound-off" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
         </button>
 
         <!-- Admin Moderation Drawer (Discreet Lock Icon) -->
-        <button id="btn-open-admin" title="Moderation panel" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-amber-200">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <button id="btn-open-admin" title="Moderation panel" class="nav-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-amber-200">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </button>
       </div>
     </div>
@@ -194,16 +201,21 @@
   <!-- ========================================================= -->
   <!-- SPLIT-SCREEN SIDE DECORATION STUDIO (Tree visible on left!) -->
   <!-- ========================================================= -->
-  <aside id="studio-drawer" class="drawer-closed fixed bottom-0 left-0 right-0 md:top-20 md:bottom-5 md:left-auto md:right-5 md:w-[370px] z-35 panel-strong rounded-t-3xl md:rounded-3xl flex flex-col max-h-[62vh] md:max-h-none overflow-hidden">
+  <aside id="studio-drawer" class="drawer-closed fixed bottom-0 left-0 right-0 md:top-20 md:bottom-5 md:left-auto md:right-5 md:w-[370px] z-35 panel-strong rounded-t-3xl md:rounded-3xl flex flex-col max-h-[54vh] md:max-h-none overflow-hidden">
     <!-- Minimal Header -->
-    <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0">
+    <div class="px-5 py-3 border-b border-white/10 flex items-center justify-between shrink-0">
       <div>
-        <h3 class="font-serif-editorial text-xl font-semibold text-[#f5f2eb] leading-none">Ornament Studio</h3>
-        <p id="studio-step-hint" class="text-[11px] text-slate-400 mt-1">Click any open branch or drag the preview below.</p>
+        <h3 class="font-serif-editorial text-lg sm:text-xl font-semibold text-[#f5f2eb] leading-none">Ornament Studio</h3>
+        <p id="studio-step-hint" class="text-[11px] text-slate-400 mt-1">Design below, then place on an open branch.</p>
       </div>
-      <button id="btn-close-studio" class="text-slate-400 hover:text-white p-1.5 rounded-full hover:bg-white/5 transition">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-mobile-place-mode" type="button" class="md:hidden btn-gold-accent text-[11px] px-3 py-1.5 rounded-full">
+          Pick Spot on Tree
+        </button>
+        <button id="btn-close-studio" class="text-slate-400 hover:text-white p-1.5 rounded-full hover:bg-white/5 transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
     </div>
 
     <!-- Compact Live 3D Ornament Preview + Drag-to-Tree Handle -->
@@ -307,6 +319,27 @@
       </button>
     </div>
   </aside>
+
+  <!-- ========================================================= -->
+  <!-- COMPACT MOBILE FULL-SCREEN PLACEMENT BAR (Unobstructed Tree!) -->
+  <!-- ========================================================= -->
+  <div id="mobile-place-bar" class="hidden md:hidden fixed bottom-4 left-3 right-3 z-35 panel-strong rounded-2xl px-3.5 py-2.5 flex flex-col gap-2 border-[#d4a656]/40 anim-in">
+    <div class="flex items-center justify-between text-[11px]">
+      <span id="mobile-place-hint" class="text-[#f5e1b5] font-medium truncate">Tap any open branch on the tree to preview</span>
+      <span class="text-slate-400 shrink-0 ml-2"><span id="mobile-draft-count">0</span>/3</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btn-mobile-edit-design" type="button" class="btn-ghost text-xs px-3.5 py-2 rounded-full shrink-0">
+        Edit Design
+      </button>
+      <button id="btn-mobile-confirm-spot" type="button" disabled class="flex-1 btn-gold-accent disabled:opacity-35 disabled:pointer-events-none text-xs py-2 px-3 rounded-full">
+        Confirm Spot
+      </button>
+      <button id="btn-mobile-finish" type="button" disabled class="btn-primary disabled:opacity-35 disabled:pointer-events-none text-xs px-3.5 py-2 rounded-full shrink-0">
+        Finish
+      </button>
+    </div>
+  </div>
 
   <!-- ========================================================= -->
   <!-- FINALIZE & SIGN MODAL (Shown ONLY after placing 1–3 items) -->
