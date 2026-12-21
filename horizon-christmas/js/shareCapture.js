@@ -76,7 +76,7 @@ export async function composeSceneShareImage(webglCanvas, options = {}) {
   // Top-left minimal label
   ctx.fillStyle = 'rgba(9, 14, 24, 0.72)';
   ctx.beginPath();
-  ctx.roundRect(42, 40, 320, 44, 22);
+  ctx.roundRect(42, 40, 390, 44, 22);
   ctx.fill();
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
   ctx.lineWidth = 1.5;
@@ -84,7 +84,7 @@ export async function composeSceneShareImage(webglCanvas, options = {}) {
 
   ctx.fillStyle = '#F5F2EB';
   ctx.font = '600 17px Inter, Arial, sans-serif';
-  ctx.fillText('HORIZON CAMPUS  •  2026', 68, 68);
+  ctx.fillText('HORIZON CAMPUS KANDY  •  2026', 68, 68);
 
   // Bottom typography
   const padX = 52;

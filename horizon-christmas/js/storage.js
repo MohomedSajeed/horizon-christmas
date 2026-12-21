@@ -118,6 +118,12 @@ class OrnamentStorage {
     return this.readLocal();
   }
 
+  // Immediately refreshes Cloudflare Worker edge cache after any write/delete so all users see changes fast!
+  bustEdgeCache(type = 'ornaments') {
+    if (!this.isCloudMode()) return;
+    fetch(`/api/${type}-cached?fresh=1`, { cache: 'no-store' }).catch(() => {});
+  }
+
   // ---------- PUBLISH BATCH (1–3 ornaments) WITH SERVER-SIDE MODERATION ----------
   async saveBatch(ornaments) {
     if (this.isCloudMode()) {
@@ -134,6 +140,7 @@ class OrnamentStorage {
           const cleanMsg = msg.replace(/^(MODERATION_BLOCKED|MAX_LIMIT):\s*/i, '');
           return { ok: false, flagged: true, error: cleanMsg };
         }
+        this.bustEdgeCache('ornaments');
         return { ok: true };
       } catch {
         return { ok: false, flagged: true, error: 'Network error — please try again.' };
@@ -198,6 +205,7 @@ class OrnamentStorage {
         headers: this.sbHeaders(),
         body: JSON.stringify({ pin_input: this.activeAdminPin, target_id: id }),
       });
+      if (res.ok) this.bustEdgeCache('ornaments');
       return res.ok;
     }
 
@@ -213,11 +221,12 @@ class OrnamentStorage {
 
   async clearAll() {
     if (this.isCloudMode()) {
-      await fetch(`${SUPABASE_CONFIG.url}/rest/v1/rpc/admin_clear_all_ornaments`, {
+      const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/rpc/admin_clear_all_ornaments`, {
         method: 'POST',
         headers: this.sbHeaders(),
         body: JSON.stringify({ pin_input: this.activeAdminPin }),
       });
+      if (res.ok) this.bustEdgeCache('ornaments');
       return;
     }
 
@@ -327,6 +336,7 @@ class OrnamentStorage {
         headers: this.sbHeaders(),
         body: JSON.stringify({ pin_input: this.activeAdminPin, wish_text: clean }),
       });
+      if (res.ok) this.bustEdgeCache('wishes');
       return res.ok;
     }
 
@@ -349,6 +359,7 @@ class OrnamentStorage {
         headers: this.sbHeaders(),
         body: JSON.stringify({ pin_input: this.activeAdminPin, target_wish_id: Number(wishIdOrIndex) }),
       });
+      if (res.ok) this.bustEdgeCache('wishes');
       return res.ok;
     }
 

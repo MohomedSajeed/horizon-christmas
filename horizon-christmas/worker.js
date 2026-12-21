@@ -27,27 +27,46 @@ async function handleCachedSupabase(request, env, ctx, type) {
   let payloadText = '[]';
   let ttl = 25;
 
-  if (type === 'wishes') {
-    ttl = 60;
-    const res = await fetch(`${supabaseUrl}/rest/v1/wishes?select=id,text&order=id.asc`, { headers: sbHeaders });
-    if (res.ok) payloadText = await res.text();
-  } else {
-    const allRows = [];
-    const pageSize = 1000;
-    for (let page = 0; page < 20; page++) {
-      const from = page * pageSize;
-      const to = from + pageSize - 1;
-      const res = await fetch(
-        `${supabaseUrl}/rest/v1/ornaments?select=id,device_id,student_name,faculty,note,config,position,created_at&order=created_at.asc`,
-        { headers: { ...sbHeaders, Range: `${from}-${to}` } }
-      );
-      if (!res.ok) break;
-      const rows = await res.json();
-      if (!Array.isArray(rows) || rows.length === 0) break;
-      allRows.push(...rows);
-      if (rows.length < pageSize) break;
+  try {
+    if (type === 'wishes') {
+      ttl = 60;
+      const res = await fetch(`${supabaseUrl}/rest/v1/wishes?select=id,text&order=id.asc`, { headers: sbHeaders });
+      if (!res.ok) {
+        return new Response(JSON.stringify({ fallback: true }), {
+          status: 502,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        });
+      }
+      payloadText = await res.text();
+    } else {
+      const allRows = [];
+      const pageSize = 1000;
+      for (let page = 0; page < 20; page++) {
+        const from = page * pageSize;
+        const to = from + pageSize - 1;
+        const res = await fetch(
+          `${supabaseUrl}/rest/v1/ornaments?select=id,device_id,student_name,faculty,note,config,position,created_at&order=created_at.asc`,
+          { headers: { ...sbHeaders, Range: `${from}-${to}` } }
+        );
+        if (!res.ok) {
+          // Never cache partial or failed reads!
+          return new Response(JSON.stringify({ fallback: true }), {
+            status: 502,
+            headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+          });
+        }
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) break;
+        allRows.push(...rows);
+        if (rows.length < pageSize) break;
+      }
+      payloadText = JSON.stringify(allRows);
     }
-    payloadText = JSON.stringify(allRows);
+  } catch {
+    return new Response(JSON.stringify({ fallback: true }), {
+      status: 502,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
   }
 
   const response = new Response(payloadText, {

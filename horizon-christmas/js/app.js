@@ -50,6 +50,7 @@ class HorizonChristmasApp {
     this.demoActive = false;
     this.studioOpen = false;
     this.adminUnlocked = false;
+    this.isPublishing = false;
     this.santaMessageTimer = null;
     this.santaBubbleVisible = false;
 
@@ -384,9 +385,13 @@ class HorizonChristmasApp {
   updateStudioButtonLabel() {
     const label = document.getElementById('btn-studio-label');
     if (!label) return;
+    if (this.draftOrnaments.length > 0) {
+      label.textContent = `Resume Draft (${this.draftOrnaments.length} placed)`;
+      return;
+    }
     const remaining = this.getRemainingAllowance();
     if (remaining <= 0) {
-      label.textContent = 'View Your 3 Ornaments';
+      label.textContent = '3 of 3 Ornaments Placed';
     } else if (this.userSession.hasSubmitted) {
       label.textContent = `Add Ornament (${remaining} left)`;
     } else {
@@ -530,6 +535,15 @@ class HorizonChristmasApp {
     this.initShareUI();
     this.initAdminUI();
 
+    // Global Escape key closes active modal or studio cleanly on desktop
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      ['guide-modal', 'finalize-modal', 'wish-modal', 'share-modal', 'admin-modal'].forEach((id) => {
+        document.getElementById(id)?.classList.add('hidden');
+      });
+      if (this.studioOpen) this.closeStudio(true);
+    });
+
     // 3D Canvas Interactions (Hover, Click Branch to Place, Click Ornament to Zoom, Click Top Star)
     this.initCanvasInteractions();
   }
@@ -613,7 +627,7 @@ class HorizonChristmasApp {
   // =========================================================================
   initStudioUI() {
     document.getElementById('btn-open-studio').addEventListener('click', () => {
-      if (this.getRemainingAllowance() <= 0) {
+      if (this.getRemainingAllowance() <= 0 && this.draftOrnaments.length === 0) {
         this.showToast('You have placed all 3 ornaments. Tap the Top Star for your Horizon wish.');
         return;
       }
@@ -725,6 +739,7 @@ class HorizonChristmasApp {
       this.pendingSpot = null;
       this.tree.clearPlacementPreview();
     }
+    this.updateStudioButtonLabel();
   }
 
   renderStudioControls() {
@@ -1011,25 +1026,33 @@ class HorizonChristmasApp {
     if (mobFinish) mobFinish.disabled = this.draftOrnaments.length === 0;
     if (mobCount) mobCount.textContent = String(totalUsed);
 
+    const publishedCount = Number(this.userSession.placedCount || 0);
     let html = '';
     for (let i = 0; i < MAX_ORNAMENTS_PER_STUDENT; i++) {
-      const draft = this.draftOrnaments[i];
-      if (draft) {
-        const shapeName = ORNAMENT_SHAPES.find((s) => s.id === draft.config.shape)?.label || 'Ornament';
+      if (i < publishedCount) {
         html += `
-          <div class="flex-1 bg-white/8 border border-amber-300/40 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 text-[11px]">
-            <span class="flex items-center gap-1.5 truncate">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background:${draft.config.primaryColor}"></span>
-              <span class="truncate text-[#f5f2eb]">${shapeName}</span>
-            </span>
-            <button type="button" data-remove-draft="${draft.id}" class="text-slate-400 hover:text-rose-300 text-xs leading-none" title="Remove">×</button>
+          <div class="flex-1 bg-emerald-500/10 border border-emerald-400/30 rounded-xl px-2.5 py-1.5 text-center text-[10px] text-emerald-300 font-medium">
+            Published
           </div>`;
       } else {
-        const alreadySaved = i < Number(this.userSession.placedCount || 0);
-        html += `
-          <div class="flex-1 border border-dashed border-white/15 rounded-xl px-2.5 py-1.5 text-center text-[10px] text-slate-500">
-            ${alreadySaved ? 'Published' : `Slot ${i + 1}`}
-          </div>`;
+        const draftIdx = i - publishedCount;
+        const draft = this.draftOrnaments[draftIdx];
+        if (draft) {
+          const shapeName = ORNAMENT_SHAPES.find((s) => s.id === draft.config.shape)?.label || 'Ornament';
+          html += `
+            <div class="flex-1 bg-white/8 border border-amber-300/40 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 text-[11px]">
+              <span class="flex items-center gap-1.5 truncate">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${draft.config.primaryColor}"></span>
+                <span class="truncate text-[#f5f2eb]">${shapeName}</span>
+              </span>
+              <button type="button" data-remove-draft="${draft.id}" class="text-slate-400 hover:text-rose-300 text-xs leading-none" title="Remove">×</button>
+            </div>`;
+        } else {
+          html += `
+            <div class="flex-1 border border-dashed border-white/15 rounded-xl px-2.5 py-1.5 text-center text-[10px] text-slate-500">
+              Slot ${i + 1}
+            </div>`;
+        }
       }
     }
     row.innerHTML = html;
@@ -1071,7 +1094,10 @@ class HorizonChristmasApp {
     document.getElementById('btn-close-finalize').addEventListener('click', closeModal);
     document.getElementById('btn-cancel-finalize').addEventListener('click', closeModal);
 
-    document.getElementById('btn-publish-ornaments').addEventListener('click', async () => {
+    const publishBtn = document.getElementById('btn-publish-ornaments');
+    publishBtn.addEventListener('click', async () => {
+      if (this.isPublishing || this.draftOrnaments.length === 0) return;
+
       const nameVal = document.getElementById('input-student-name').value.trim();
       const facultyVal = document.getElementById('input-faculty').value;
       const noteVal = document.getElementById('input-student-note').value.trim();
@@ -1096,67 +1122,78 @@ class HorizonChristmasApp {
       }
 
       errEl.classList.add('hidden');
+      this.isPublishing = true;
+      publishBtn.disabled = true;
+      publishBtn.textContent = 'Publishing…';
 
-      // Build finalized ornament records
-      const now = new Date().toISOString();
-      const finalizedBatch = this.draftOrnaments.map((d, idx) => ({
-        id: `orn_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-        deviceId: this.deviceId,
-        studentName: nameVal,
-        faculty: facultyVal,
-        note: noteVal,
-        createdAt: now,
-        config: d.config,
-        position: d.position,
-      }));
+      try {
+        // Build finalized ornament records
+        const now = new Date().toISOString();
+        const finalizedBatch = this.draftOrnaments.map((d, idx) => ({
+          id: `orn_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          deviceId: this.deviceId,
+          studentName: nameVal,
+          faculty: facultyVal,
+          note: noteVal,
+          createdAt: now,
+          config: d.config,
+          position: d.position,
+        }));
 
-      // 2. Save to Backend with Server-Side Content Moderation!
-      const saveRes = await ornamentStorage.saveBatch(finalizedBatch);
-      if (!saveRes.ok && saveRes.flagged) {
-        errEl.textContent = saveRes.error;
-        errEl.classList.remove('hidden');
-        return;
-      }
+        // 2. Save to Backend with Server-Side Content Moderation!
+        const saveRes = await ornamentStorage.saveBatch(finalizedBatch);
+        if (!saveRes.ok && saveRes.flagged) {
+          errEl.textContent = saveRes.error;
+          errEl.classList.remove('hidden');
+          return;
+        }
 
-      // Replace draft meshes with permanent signed records
-      this.draftOrnaments.forEach((d) => this.tree.removeOrnamentById(d.id));
-      this.draftOrnaments = [];
+        // Replace draft meshes with permanent signed records
+        this.draftOrnaments.forEach((d) => this.tree.removeOrnamentById(d.id, true));
+        this.draftOrnaments = [];
 
-      let lastRec = null;
-      finalizedBatch.forEach((orn) => {
-        this.ornaments.push(orn);
-        lastRec = this.tree.addOrnament(orn, false, false);
-        if (lastRec) this.tree.spawnSparkleBurst(lastRec.basePos, '#FDE68A', 28);
-      });
-
-      this.userSession = {
-        ...this.userSession,
-        studentName: nameVal,
-        faculty: facultyVal,
-        hasSubmitted: true,
-        placedCount: Number(this.userSession.placedCount || 0) + finalizedBatch.length,
-        ownedIds: [...(this.userSession.ownedIds || []), ...finalizedBatch.map((o) => o.id)],
-      };
-      ornamentStorage.saveUserSession(this.userSession);
-
-      // Unlock the Top Star wish!
-      this.tree.unlockTopStar();
-      this.updateOrnamentCount();
-      this.updateStudioButtonLabel();
-      this.showStarUnlockedBanner();
-
-      closeModal();
-      this.closeStudio(true);
-      document.getElementById('input-student-note').value = '';
-      festiveAudio.playGiftOpen();
-
-      if (lastRec) {
-        this.camCtrl.focusOnOrnament(lastRec.basePos, () => {
-          this.showInspector(lastRec.data);
-          this.showToast('Published to the tree. Click the Top Star for your Horizon Campus wish.');
-          this.santaSay(`Wonderful work, ${nameVal}! Tap the golden star atop the tree for your Horizon wish.`, 'point_up', 7500);
+        let lastRec = null;
+        finalizedBatch.forEach((orn) => {
+          this.ornaments.push(orn);
+          lastRec = this.tree.addOrnament(orn, false, false, { skipPoolSync: true });
+          if (lastRec) this.tree.spawnSparkleBurst(lastRec.basePos, '#FDE68A', 28);
         });
-        document.getElementById('btn-reset-camera').classList.remove('hidden');
+        this.tree.syncInstancedPools();
+        this.tree.updateLedStringDensity();
+
+        this.userSession = {
+          ...this.userSession,
+          studentName: nameVal,
+          faculty: facultyVal,
+          hasSubmitted: true,
+          placedCount: Number(this.userSession.placedCount || 0) + finalizedBatch.length,
+          ownedIds: [...(this.userSession.ownedIds || []), ...finalizedBatch.map((o) => o.id)],
+        };
+        ornamentStorage.saveUserSession(this.userSession);
+
+        // Unlock the Top Star wish!
+        this.tree.unlockTopStar();
+        this.updateOrnamentCount();
+        this.updateStudioButtonLabel();
+        this.showStarUnlockedBanner();
+
+        closeModal();
+        this.closeStudio(true);
+        document.getElementById('input-student-note').value = '';
+        festiveAudio.playGiftOpen();
+
+        if (lastRec) {
+          this.camCtrl.focusOnOrnament(lastRec.basePos, () => {
+            this.showInspector(lastRec.data);
+            this.showToast('Published to the tree. Click the Top Star for your Horizon Campus wish.');
+            this.santaSay(`Wonderful work, ${nameVal}! Tap the golden star atop the tree for your Horizon wish.`, 'point_up', 7500);
+          });
+          document.getElementById('btn-reset-camera').classList.remove('hidden');
+        }
+      } finally {
+        this.isPublishing = false;
+        publishBtn.disabled = false;
+        publishBtn.textContent = 'Publish to the Tree';
       }
     });
   }
@@ -1255,14 +1292,29 @@ class HorizonChristmasApp {
       tooltip.classList.add('hidden');
     });
 
+    const activePointers = new Set();
+    let wasMultiTouch = false;
+
     this.canvas.addEventListener('pointerdown', (e) => {
+      activePointers.add(e.pointerId);
+      if (activePointers.size > 1) wasMultiTouch = true;
       this.pointerDownPos = { x: e.clientX, y: e.clientY };
     });
 
+    this.canvas.addEventListener('pointercancel', (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) wasMultiTouch = false;
+    });
+
     this.canvas.addEventListener('pointerup', (e) => {
+      activePointers.delete(e.pointerId);
+      if (wasMultiTouch) {
+        if (activePointers.size === 0) wasMultiTouch = false;
+        return; // Ignore 2-finger pinch-zoom release!
+      }
       if (this.isDraggingToTree) return;
       const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
-      if (dist > 7) return; // User rotated the tree
+      if (dist > 8) return; // User rotated the tree
 
       tooltip.classList.add('hidden');
 

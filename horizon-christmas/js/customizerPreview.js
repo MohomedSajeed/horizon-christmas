@@ -8,14 +8,15 @@ export class CustomizerPreview {
     this.container = container;
     this.scene = new THREE.Scene();
 
-    const w = Math.max(container.clientWidth || 260, 200);
-    const h = Math.max(container.clientHeight || 240, 180);
+    const w = Math.max(container.clientWidth || 112, 96);
+    const h = Math.max(container.clientHeight || 112, 96);
 
     this.camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 20);
     this.camera.position.set(0, 0.08, 1.38);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const isMob = window.innerWidth < 768;
+    this.renderer = new THREE.WebGLRenderer({ antialias: !isMob, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMob ? 1.3 : 1.75));
     this.renderer.setSize(w, h);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
@@ -90,7 +91,8 @@ export class CustomizerPreview {
       this.pivot.remove(this.currentMesh);
       this.currentMesh = null;
     }
-    this.currentMesh = buildOrnamentMesh(config, 1.25);
+    // Render in crisp studio daylight mode (no washed-out glow halo while editing details!)
+    this.currentMesh = buildOrnamentMesh(config, 1.25, 'day', false);
     this.currentMesh.position.y = -0.05;
     this.pivot.add(this.currentMesh);
   }
