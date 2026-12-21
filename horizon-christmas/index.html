@@ -199,18 +199,18 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- SPLIT-SCREEN SIDE DECORATION STUDIO (Tree visible on left!) -->
+  <!-- ORNAMENT STUDIO (Full-Screen on Mobile, Right Split-Panel on Desktop!) -->
   <!-- ========================================================= -->
-  <aside id="studio-drawer" class="drawer-closed fixed bottom-0 left-0 right-0 md:top-20 md:bottom-5 md:left-auto md:right-5 md:w-[370px] z-35 panel-strong rounded-t-3xl md:rounded-3xl flex flex-col max-h-[54vh] md:max-h-none overflow-hidden">
+  <aside id="studio-drawer" class="drawer-closed fixed inset-0 md:inset-auto md:top-20 md:bottom-5 md:right-5 md:w-[370px] z-40 panel-strong rounded-none md:rounded-3xl flex flex-col overflow-hidden">
     <!-- Minimal Header -->
-    <div class="px-5 py-3 border-b border-white/10 flex items-center justify-between shrink-0">
+    <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0">
       <div>
-        <h3 class="font-serif-editorial text-lg sm:text-xl font-semibold text-[#f5f2eb] leading-none">Ornament Studio</h3>
-        <p id="studio-step-hint" class="text-[11px] text-slate-400 mt-1">Design below, then place on an open branch.</p>
+        <h3 class="font-serif-editorial text-xl font-semibold text-[#f5f2eb] leading-none">Ornament Studio</h3>
+        <p id="studio-step-hint" class="text-[11px] text-slate-400 mt-1">Design your ornament, then tap Place on Tree.</p>
       </div>
       <div class="flex items-center gap-1.5">
-        <button id="btn-mobile-place-mode" type="button" class="md:hidden btn-gold-accent text-[11px] px-3 py-1.5 rounded-full">
-          Pick Spot on Tree
+        <button id="btn-mobile-place-mode" type="button" class="md:hidden btn-gold-accent text-xs px-3.5 py-2 rounded-full">
+          Place on Tree →
         </button>
         <button id="btn-close-studio" class="text-slate-400 hover:text-white p-1.5 rounded-full hover:bg-white/5 transition">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -219,19 +219,23 @@
     </div>
 
     <!-- Compact Live 3D Ornament Preview + Drag-to-Tree Handle -->
-    <div class="px-5 pt-3 pb-2.5 border-b border-white/10 bg-black/20 shrink-0">
-      <div class="flex items-center gap-3">
-        <div id="preview-canvas-host" class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-950/70 border border-white/10 shrink-0 overflow-hidden relative"></div>
+    <div class="px-5 pt-3 pb-3 border-b border-white/10 bg-black/20 shrink-0">
+      <div class="flex items-center gap-3.5">
+        <div id="preview-canvas-host" class="w-28 h-28 md:w-28 md:h-28 rounded-2xl bg-slate-950/70 border border-white/10 shrink-0 overflow-hidden relative"></div>
         <div class="flex-1 min-w-0 space-y-2">
           <div class="text-xs text-slate-300 leading-snug" id="placement-status-text">
             Tap a branch on the tree — or drag below to place.
           </div>
-          <!-- Drag-and-Drop Handle onto the 3D Tree -->
-          <button id="btn-drag-to-tree" type="button" class="w-full btn-ghost text-[11px] font-medium py-2 px-3 rounded-xl flex items-center justify-center gap-2 cursor-grab active:cursor-grabbing text-[#f5e1b5] border-amber-300/30">
+          <!-- Desktop Drag-and-Drop Handle -->
+          <button id="btn-drag-to-tree" type="button" class="hidden md:flex w-full btn-ghost text-[11px] font-medium py-2 px-3 rounded-xl items-center justify-center gap-2 cursor-grab active:cursor-grabbing text-[#f5e1b5] border-amber-300/30">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 9l-3 3 3 3"/><path d="M9 5l3-3 3 3"/><path d="M15 19l-3 3-3-3"/><path d="M19 9l3 3-3 3"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
             <span>Drag onto Tree</span>
           </button>
-          <button id="btn-confirm-spot" type="button" disabled class="w-full btn-gold-accent disabled:opacity-35 disabled:pointer-events-none text-xs py-2 px-3 rounded-xl">
+          <!-- Mobile Prominent Place CTA -->
+          <button id="btn-mobile-place-inline" type="button" class="md:hidden w-full btn-gold-accent text-xs py-2.5 px-3 rounded-xl">
+            Pick a Spot on the Tree →
+          </button>
+          <button id="btn-confirm-spot" type="button" disabled class="hidden md:block w-full btn-gold-accent disabled:opacity-35 disabled:pointer-events-none text-xs py-2 px-3 rounded-xl">
             Confirm Spot (<span id="draft-count-inline">0</span>/3)
           </button>
         </div>
