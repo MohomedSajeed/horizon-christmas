@@ -8,7 +8,7 @@
   <!-- Refined Editorial Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="./css/styles.css" />
@@ -167,8 +167,8 @@
         <div class="flex items-start gap-3.5">
           <span class="text-xs font-semibold text-[#d4a656] mt-0.5 w-5 shrink-0">01</span>
           <div>
-            <div class="text-sm font-medium text-[#f5f2eb]">Compose your ornament</div>
-            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">Choose a base piece and layer charms like a gingerbread man, snowman, or silk bow.</p>
+            <div class="text-sm font-medium text-[#f5f2eb]">Pick & style your ornament</div>
+            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">Choose from 16 handcrafted Christmas pieces — gingerbread men, snowmen, reindeer, angels, and more — then pick your favorite colors.</p>
           </div>
         </div>
         <div class="flex items-start gap-3.5">
@@ -242,38 +242,33 @@
       </div>
     </div>
 
-    <!-- Clean 3-Tab Switcher (Simple, Zero Clutter!) -->
+    <!-- Clean 2-Tab Switcher (Simple, Zero Clutter!) -->
     <div class="px-5 border-b border-white/10 flex items-center gap-6 shrink-0">
-      <button data-studio-tab="base" class="studio-tab active text-xs font-medium py-2.5">Base</button>
-      <button data-studio-tab="charms" class="studio-tab text-xs font-medium py-2.5">Add Items</button>
-      <button data-studio-tab="finish" class="studio-tab text-xs font-medium py-2.5">Palette</button>
+      <button data-studio-tab="base" class="studio-tab active text-xs font-medium py-2.5">Ornaments (16)</button>
+      <button data-studio-tab="finish" class="studio-tab text-xs font-medium py-2.5 flex items-center gap-1.5">
+        <span>Colors & Finish</span>
+        <span id="colors-tab-dot" class="w-1.5 h-1.5 rounded-full bg-[#d4a656] animate-pulse"></span>
+      </button>
     </div>
 
     <!-- Tab Panels -->
     <div class="flex-1 overflow-y-auto thin-scroll px-5 py-4">
-      <!-- TAB 1: Base Shape -->
+      <!-- TAB 1: 16 Standalone Handcrafted Ornaments -->
       <div id="tab-panel-base" class="space-y-4">
         <div>
-          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Select base ornament</div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400">Choose your ornament</span>
+            <span class="text-[10px] text-[#d4a656]/90">16 designs</span>
+          </div>
           <div id="shape-options" class="grid grid-cols-2 gap-2"></div>
         </div>
-        <div>
-          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Surface finish</div>
-          <div id="material-options" class="grid grid-cols-2 gap-2"></div>
-        </div>
+        <button id="btn-go-colors-tab" type="button" class="w-full btn-ghost text-xs font-medium py-2.5 px-3.5 rounded-xl flex items-center justify-between text-[#f5e1b5] border-amber-300/30">
+          <span>Customize Colors & Finish</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
       </div>
 
-      <!-- TAB 2: Multi-Item Composer (Add Gingerbread Man, Snowman, Bow, Holly, etc.) -->
-      <div id="tab-panel-charms" class="hidden space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400">Combine items on this ornament</div>
-          <span id="charm-counter" class="text-[11px] text-[#d4a656]">2 selected</span>
-        </div>
-        <p class="text-[11px] text-slate-400 leading-relaxed">Select multiple items to pair together — for example, a bauble with a gingerbread man and silk bow.</p>
-        <div id="charm-options" class="grid grid-cols-2 gap-2"></div>
-      </div>
-
-      <!-- TAB 3: Colors, Pattern & Monogram -->
+      <!-- TAB 2: Colors, Surface Finish, Pattern & Monogram -->
       <div id="tab-panel-finish" class="hidden space-y-4">
         <div>
           <div class="flex items-center justify-between mb-2">
@@ -289,6 +284,11 @@
             <input id="accent-color-picker" type="color" value="#C9973E" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" />
           </div>
           <div id="accent-color-swatches" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-2">Surface finish</div>
+          <div id="material-options" class="grid grid-cols-2 gap-2"></div>
         </div>
 
         <div>
@@ -437,60 +437,131 @@
   <!-- ========================================================= -->
   <!-- CLICKED ORNAMENT ZOOM INSPECTOR CARD                      -->
   <!-- ========================================================= -->
-  <div id="inspector-card" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 sm:bottom-24 z-30 w-[90vw] max-w-xs panel-strong rounded-3xl p-5 anim-in">
-    <div class="flex items-start justify-between gap-2">
-      <div>
+  <div id="inspector-card" class="hidden fixed bottom-20 inset-x-3 mx-auto sm:inset-x-auto sm:right-6 sm:bottom-24 z-35 w-auto max-w-[330px] max-h-[62vh] overflow-y-auto thin-scroll panel-strong rounded-3xl p-4 sm:p-5 anim-in">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
         <div class="text-[10px] uppercase tracking-[0.22em] text-[#d4a656] font-semibold">Ornament</div>
-        <h3 id="insp-name" class="font-serif-editorial text-2xl font-semibold text-[#f5f2eb] mt-0.5 leading-snug"></h3>
-        <p id="insp-faculty" class="text-xs text-slate-400"></p>
+        <h3 id="insp-name" class="font-serif-editorial text-2xl font-semibold text-[#f5f2eb] mt-0.5 leading-snug break-words"></h3>
+        <p id="insp-faculty" class="text-xs text-slate-400 break-words"></p>
       </div>
-      <button id="btn-close-inspector" class="text-slate-400 hover:text-white p-1">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <button id="btn-close-inspector" aria-label="Close ornament details" class="shrink-0 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center justify-center transition">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
 
-    <p id="insp-note" class="hidden mt-3 text-xs text-slate-200 italic border-l-2 border-[#d4a656]/60 pl-3 leading-relaxed"></p>
+    <p id="insp-note" class="hidden mt-3 text-xs text-slate-200 italic border-l-2 border-[#d4a656]/60 pl-3 leading-relaxed break-words"></p>
     <div id="insp-meta" class="mt-3 flex flex-wrap gap-1.5 text-[10px] text-slate-300"></div>
 
     <div class="mt-4 flex items-center gap-2">
       <button id="btn-insp-share" class="flex-1 btn-primary text-xs py-2.5 rounded-full">Share</button>
-      <button id="btn-insp-back" class="btn-ghost text-xs font-medium px-4 py-2.5 rounded-full">Back</button>
+      <button id="btn-insp-back" class="btn-ghost text-xs font-medium px-4 py-2.5 rounded-full">Close</button>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- TOP STAR PERSONALIZED WISH CARD MODAL                     -->
+  <!-- TOP STAR VINTAGE AGED-PAPER CHRISTMAS WISH CARD MODAL     -->
   <!-- ========================================================= -->
-  <div id="wish-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="panel-strong relative w-full max-w-md rounded-3xl p-7 sm:p-8 text-center anim-in border-[#d4a656]/40">
-      <button id="btn-close-wish" class="absolute top-5 right-5 text-slate-400 hover:text-white p-1">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+  <div id="wish-modal" class="hidden fixed inset-0 z-50 bg-slate-950/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-[445px] my-auto anim-in">
+      <!-- Outer drop-shadow wrapper for deckled/torn old-paper silhouette -->
+      <div class="vintage-paper-wrap relative">
+        <button id="btn-close-wish" class="absolute top-4 right-4 z-30 w-8 h-8 rounded-full bg-[#3a2a1a]/15 hover:bg-[#3a2a1a]/28 text-[#3a2a1a] flex items-center justify-center transition" aria-label="Close wish card">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
 
-      <!-- Official Horizon Campus White Crest Logo -->
-      <div class="flex justify-center mb-4">
-        <img
-          id="wish-logo-img"
-          src="./assets/horizon-logo-white.png"
-          alt="Horizon Campus Official Logo"
-          class="h-24 w-auto object-contain mix-blend-screen"
-        />
+        <!-- Authentic Aged Vintage Parchment Sheet with Uneven Deckled Edges -->
+        <div class="vintage-card relative px-6 py-6 sm:px-7 sm:py-7 text-center">
+          <!-- Classic Vintage Double Hairline Frame -->
+          <div class="vintage-inner-frame px-3.5 py-4 sm:px-4 sm:py-5 relative">
+            <!-- Official Horizon Campus Color Crest -->
+            <div class="flex items-center justify-center gap-2.5 mb-3">
+              <img
+                id="wish-logo-img"
+                src="./assets/horizon-logo-color.png"
+                alt="Horizon Campus Official Logo"
+                class="h-12 sm:h-14 w-auto object-contain drop-shadow-sm"
+              />
+              <div class="text-left">
+                <div class="text-[9px] uppercase tracking-[0.24em] text-[#7c1d24] font-semibold leading-tight">Horizon Campus Kandy</div>
+                <div class="font-serif-editorial text-xl sm:text-[22px] font-semibold text-[#332418] leading-tight">Season’s Greetings</div>
+              </div>
+            </div>
+
+            <!-- Vintage Framed Live Photo (Santa's POV: Tree + Horizon Logo Building) + Die-Cut Stickers -->
+            <div class="relative mx-auto mt-2.5 mb-6 max-w-[330px]">
+              <div class="vintage-photo-frame">
+                <div class="aspect-[16/10] w-full overflow-hidden rounded-[2px] bg-[#0e1930] relative">
+                  <img
+                    id="wish-campus-tree-img"
+                    src=""
+                    alt="Horizon Campus Kandy Christmas Tree"
+                    class="w-full h-full object-cover"
+                  />
+                </div>
+                <div class="pt-1.5 pb-0.5 flex items-center justify-center gap-2 px-10">
+                  <span class="font-handwritten text-[15px] text-[#4c3928] leading-none">Our Tree at Horizon</span>
+                  <span class="text-[#9e8669]">•</span>
+                  <span id="wish-card-count-badge" class="text-[9px] uppercase tracking-[0.14em] text-[#7d674d] font-semibold">2026</span>
+                </div>
+              </div>
+
+              <!-- Die-Cut Vintage Christmas Tree Sticker (bottom-left) -->
+              <div class="sticker-badge sticker-tree" aria-hidden="true">
+                <svg viewBox="0 0 92 108" class="w-15 h-[70px] sm:w-[66px] sm:h-[78px]">
+                  <defs>
+                    <filter id="sticker-outline" x="-20%" y="-20%" width="140%" height="140%">
+                      <feMorphology in="SourceAlpha" result="DILATED" operator="dilate" radius="4.2"/>
+                      <feFlood flood-color="#faf3e3" flood-opacity="1" result="PAPER"/>
+                      <feComposite in="PAPER" in2="DILATED" operator="in" result="BORDER"/>
+                      <feMerge>
+                        <feMergeNode in="BORDER"/>
+                        <feMergeNode in="SourceGraphic"/>
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  <g filter="url(#sticker-outline)">
+                    <rect x="39" y="81" width="14" height="15" rx="2.5" fill="#6f4627"/>
+                    <polygon points="46,16 14,84 78,84" fill="#1d5137"/>
+                    <polygon points="46,24 18,70 74,70" fill="#266444"/>
+                    <polygon points="46,16 24,52 68,52" fill="#2f7952"/>
+                    <path d="M27 50 Q46 58 65 49" fill="none" stroke="#d8aa50" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M21 69 Q46 78 71 68" fill="none" stroke="#d8aa50" stroke-width="2.2" stroke-linecap="round"/>
+                    <circle cx="38" cy="41" r="3.4" fill="#a82430"/>
+                    <circle cx="55" cy="45" r="3.1" fill="#e6ba5e"/>
+                    <circle cx="33" cy="62" r="3.6" fill="#e6ba5e"/>
+                    <circle cx="51" cy="60" r="3.8" fill="#a82430"/>
+                    <circle cx="62" cy="74" r="3.3" fill="#f7efe0"/>
+                    <circle cx="28" cy="76" r="3.3" fill="#a82430"/>
+                    <circle cx="46" cy="75" r="3.2" fill="#e6ba5e"/>
+                    <polygon points="46,4 49.4,11.2 57.2,12.2 51.5,17.6 53,25.2 46,21.5 39,25.2 40.5,17.6 34.8,12.2 42.6,11.2" fill="#dfb046" stroke="#9e6d1a" stroke-width="1"/>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Dynamic Die-Cut Stickers for ALL of the Student's Placed Ornaments (1 to 3!) -->
+              <div id="wish-ornament-stickers-cluster" class="pointer-events-none"></div>
+            </div>
+
+            <!-- Handwritten Vintage Greeting & Ruled Wish -->
+            <div class="font-handwritten text-[30px] sm:text-[34px] text-[#7c1d24] leading-tight">
+              Merry Christmas, <span id="wish-student-name">Student</span>
+            </div>
+
+            <div class="w-16 h-[1px] bg-[#8f6c3e]/60 mx-auto my-2.5"></div>
+
+            <p id="wish-message-text" class="wish-hand-note font-serif-editorial italic text-[17px] sm:text-[18px] text-[#332418] leading-relaxed px-1"></p>
+
+            <div class="mt-3.5 text-[9.5px] uppercase tracking-[0.22em] text-[#6d5840] font-semibold">
+              Horizon Campus Kandy • Christmas 2026
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div class="text-[10px] uppercase tracking-[0.28em] text-[#d4a656] font-semibold">Horizon Campus</div>
-      <h2 class="font-serif-editorial text-4xl font-semibold text-[#f5f2eb] mt-1">Season’s Greetings</h2>
-
-      <div class="mt-2 text-xs uppercase tracking-[0.18em] text-slate-300">
-        For <span id="wish-student-name" class="text-[#f5e1b5] font-semibold">Student</span>
-      </div>
-
-      <div class="w-12 h-px bg-[#d4a656]/50 mx-auto my-5"></div>
-
-      <p id="wish-message-text" class="text-sm sm:text-[15px] text-slate-200 leading-relaxed font-normal"></p>
-
-      <div class="mt-7 flex items-center gap-2.5">
-        <button id="btn-download-wish" class="flex-1 btn-primary text-xs py-3 rounded-full">Save Card</button>
-        <button id="btn-share-wish" class="flex-1 btn-gold-accent text-xs py-3 rounded-full">Share Wish</button>
+      <!-- Clean Action Bar Below the Vintage Card -->
+      <div class="mt-3 flex items-center gap-2.5 px-1">
+        <button id="btn-download-wish" class="flex-1 btn-primary text-xs py-3 rounded-full shadow-lg">Save Card</button>
+        <button id="btn-share-wish" class="flex-1 btn-gold-accent text-xs py-3 rounded-full shadow-lg">Share Card</button>
       </div>
     </div>
   </div>
@@ -648,6 +719,9 @@
           <div>
             <div class="flex items-center justify-between mb-2">
               <div class="text-[11px] uppercase tracking-wider text-slate-400">Active Top-Star Wishes (<span id="admin-wishes-count">0</span>)</div>
+              <button id="btn-admin-preview-wish" type="button" class="btn-ghost text-[11px] px-3 py-1 rounded-full text-[#f5e1b5] border-amber-300/35">
+                Preview Wish Card
+              </button>
             </div>
             <div id="admin-wishes-list" class="space-y-2"></div>
           </div>
@@ -656,8 +730,8 @@
     </div>
   </div>
 
-  <!-- Minimal Toast Notification -->
-  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[65] panel-strong border-white/15 px-4 py-2 rounded-full text-xs font-medium text-[#f5f2eb] text-center max-w-[90vw]"></div>
+  <!-- Minimal Toast Notification (Floats above full-screen mobile studio & modals) -->
+  <div id="toast" class="hidden fixed top-16 md:top-20 left-1/2 -translate-x-1/2 z-[75] panel-strong border-[#d4a656]/40 px-4 py-2 rounded-full text-xs font-medium text-[#f5f2eb] text-center max-w-[90vw] shadow-2xl"></div>
 
   <script type="module" src="./js/app.js"></script>
 </body>
