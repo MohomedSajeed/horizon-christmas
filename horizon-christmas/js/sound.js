@@ -1,4 +1,5 @@
 // Festive Web Audio Synthesizer — Sound Effects + Peaceful Instrumental Christmas Background Music
+// Automatically pauses & suspends AudioContext whenever the phone browser is minimized, backgrounded, or locked!
 
 // Soft Music-Box / Celesta Christmas Medley ("Silent Night" + "We Wish You a Merry Christmas")
 const CHRISTMAS_MELODY = [
@@ -59,9 +60,60 @@ class FestiveAudio {
     this.musicPlaying = false;
     this.musicTimer = null;
     this.noteIndex = 0;
+    this.pausedByBackground = false;
+
+    this.bindLifecycleHandlers();
+  }
+
+  bindLifecycleHandlers() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+
+    const pauseNow = () => this.pauseForBackground();
+    const resumeNow = () => this.resumeFromBackground();
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pauseNow();
+      else resumeNow();
+    });
+
+    // Handles iOS Safari minimize/app-switch, Android Chrome freeze, and tab closing
+    window.addEventListener('pagehide', pauseNow);
+    document.addEventListener('freeze', pauseNow);
+    window.addEventListener('pageshow', () => {
+      if (!document.hidden) resumeNow();
+    });
+    document.addEventListener('resume', () => {
+      if (!document.hidden) resumeNow();
+    });
+  }
+
+  pauseForBackground() {
+    if (this.musicTimer) {
+      clearTimeout(this.musicTimer);
+      this.musicTimer = null;
+    }
+    if (this.musicPlaying) {
+      this.pausedByBackground = true;
+      this.musicPlaying = false;
+    }
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resumeFromBackground() {
+    if (document.hidden) return;
+    if (this.ctx && this.ctx.state === 'suspended' && (this.musicEnabled || this.sfxEnabled)) {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.pausedByBackground && this.musicEnabled) {
+      this.pausedByBackground = false;
+      this.unlockAndStartMusic();
+    }
   }
 
   ensureContext() {
+    if (typeof document !== 'undefined' && document.hidden) return null;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) this.ctx = new AudioCtx();
@@ -75,6 +127,7 @@ class FestiveAudio {
   // Call once on first user pointerdown/click to gracefully begin Christmas music!
   unlockAndStartMusic() {
     if (!this.musicEnabled || this.musicPlaying) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     this.musicPlaying = true;
@@ -83,6 +136,10 @@ class FestiveAudio {
 
   scheduleNextMusicNote() {
     if (!this.musicEnabled || !this.musicPlaying) return;
+    if (typeof document !== 'undefined' && document.hidden) {
+      this.pauseForBackground();
+      return;
+    }
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -138,6 +195,7 @@ class FestiveAudio {
 
   toggleMusic() {
     this.musicEnabled = !this.musicEnabled;
+    this.pausedByBackground = false;
     if (this.musicEnabled) {
       this.musicPlaying = false;
       this.unlockAndStartMusic();
@@ -146,6 +204,9 @@ class FestiveAudio {
       if (this.musicTimer) {
         clearTimeout(this.musicTimer);
         this.musicTimer = null;
+      }
+      if (this.ctx && this.ctx.state === 'running' && !this.sfxEnabled) {
+        this.ctx.suspend().catch(() => {});
       }
     }
     return this.musicEnabled;
