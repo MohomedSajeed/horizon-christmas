@@ -1,64 +1,67 @@
-// Festive Web Audio Synthesizer — Sound Effects + Peaceful Instrumental Christmas Background Music
-// Automatically pauses & suspends AudioContext whenever the phone browser is minimized, backgrounded, or locked!
+// Festive Web Audio Synthesizer — Sound Effects + Silky-Smooth Christmas Background Music
+// Uses hardware-clock lookahead scheduling (zero 3D frame jitter), warm reverb bus,
+// and automatic background pause/suspend when minimized or locked on mobile.
 
-// Soft Music-Box / Celesta Christmas Medley ("Silent Night" + "We Wish You a Merry Christmas")
+// Smooth Legato Christmas Medley ("Silent Night" + "We Wish You a Merry Christmas")
 const CHRISTMAS_MELODY = [
   // Silent Night (gentle 3/4 phrasing in C major)
-  { f: 392.00, d: 0.9, b: 196.00 }, // G4
-  { f: 440.00, d: 0.3, b: 0 },      // A4
-  { f: 392.00, d: 0.6, b: 0 },      // G4
-  { f: 329.63, d: 1.4, b: 130.81 }, // E4
-  { f: 392.00, d: 0.9, b: 196.00 }, // G4
-  { f: 440.00, d: 0.3, b: 0 },      // A4
-  { f: 392.00, d: 0.6, b: 0 },      // G4
-  { f: 329.63, d: 1.4, b: 130.81 }, // E4
-  { f: 587.33, d: 1.0, b: 196.00 }, // D5
-  { f: 587.33, d: 0.5, b: 0 },      // D5
-  { f: 493.88, d: 1.3, b: 196.00 }, // B4
-  { f: 523.25, d: 1.0, b: 130.81 }, // C5
-  { f: 523.25, d: 0.5, b: 0 },      // C5
-  { f: 392.00, d: 1.4, b: 130.81 }, // G4
+  { f: 392.00, d: 0.96, b: 130.81, c: 261.63 }, // G4 (C maj)
+  { f: 440.00, d: 0.32, b: 0,      c: 0 },      // A4
+  { f: 392.00, d: 0.64, b: 0,      c: 0 },      // G4
+  { f: 329.63, d: 1.50, b: 130.81, c: 196.00 }, // E4
+  { f: 392.00, d: 0.96, b: 130.81, c: 261.63 }, // G4
+  { f: 440.00, d: 0.32, b: 0,      c: 0 },      // A4
+  { f: 392.00, d: 0.64, b: 0,      c: 0 },      // G4
+  { f: 329.63, d: 1.50, b: 130.81, c: 196.00 }, // E4
+  { f: 587.33, d: 1.05, b: 196.00, c: 293.66 }, // D5 (G7)
+  { f: 587.33, d: 0.52, b: 0,      c: 0 },      // D5
+  { f: 493.88, d: 1.45, b: 196.00, c: 246.94 }, // B4
+  { f: 523.25, d: 1.05, b: 130.81, c: 261.63 }, // C5 (C maj)
+  { f: 523.25, d: 0.52, b: 0,      c: 0 },      // C5
+  { f: 392.00, d: 1.60, b: 130.81, c: 196.00 }, // G4
 
-  // Gentle Warm Phrase 2 (We Wish You a Merry Christmas — soft music-box cadence)
-  { f: 392.00, d: 0.55, b: 196.00 }, // G4
-  { f: 523.25, d: 0.55, b: 130.81 }, // C5
-  { f: 523.25, d: 0.28, b: 0 },      // C5
-  { f: 587.33, d: 0.28, b: 0 },      // D5
-  { f: 523.25, d: 0.28, b: 0 },      // C5
-  { f: 493.88, d: 0.28, b: 0 },      // B4
-  { f: 440.00, d: 0.55, b: 174.61 }, // A4
-  { f: 440.00, d: 0.55, b: 0 },      // A4
-  { f: 440.00, d: 0.55, b: 146.83 }, // A4
-  { f: 587.33, d: 0.55, b: 196.00 }, // D5
-  { f: 587.33, d: 0.28, b: 0 },      // D5
-  { f: 659.25, d: 0.28, b: 0 },      // E5
-  { f: 587.33, d: 0.28, b: 0 },      // D5
-  { f: 523.25, d: 0.28, b: 0 },      // C5
-  { f: 493.88, d: 0.55, b: 196.00 }, // B4
-  { f: 392.00, d: 0.55, b: 196.00 }, // G4
-  { f: 392.00, d: 0.55, b: 0 },      // G4
-  { f: 659.25, d: 0.55, b: 130.81 }, // E5
-  { f: 659.25, d: 0.28, b: 0 },      // E5
-  { f: 698.46, d: 0.28, b: 0 },      // F5
-  { f: 659.25, d: 0.28, b: 0 },      // E5
-  { f: 587.33, d: 0.28, b: 0 },      // D5
-  { f: 523.25, d: 0.6, b: 174.61 },  // C5
-  { f: 440.00, d: 0.6, b: 0 },       // A4
-  { f: 392.00, d: 0.3, b: 196.00 },  // G4
-  { f: 392.00, d: 0.3, b: 0 },       // G4
-  { f: 440.00, d: 0.55, b: 174.61 }, // A4
-  { f: 587.33, d: 0.55, b: 196.00 }, // D5
-  { f: 493.88, d: 0.55, b: 196.00 }, // B4
-  { f: 523.25, d: 1.6, b: 130.81 },  // C5 (warm resolving cadence)
+  // Gentle Warm Phrase 2 ("We Wish You a Merry Christmas" — smooth music-box cadence)
+  { f: 392.00, d: 0.56, b: 196.00, c: 246.94 }, // G4
+  { f: 523.25, d: 0.56, b: 130.81, c: 261.63 }, // C5
+  { f: 523.25, d: 0.28, b: 0,      c: 0 },      // C5
+  { f: 587.33, d: 0.28, b: 0,      c: 0 },      // D5
+  { f: 523.25, d: 0.28, b: 0,      c: 0 },      // C5
+  { f: 493.88, d: 0.28, b: 0,      c: 0 },      // B4
+  { f: 440.00, d: 0.56, b: 174.61, c: 261.63 }, // A4 (F maj)
+  { f: 440.00, d: 0.56, b: 0,      c: 0 },      // A4
+  { f: 440.00, d: 0.56, b: 146.83, c: 220.00 }, // A4 (Dm)
+  { f: 587.33, d: 0.56, b: 196.00, c: 293.66 }, // D5 (G maj)
+  { f: 587.33, d: 0.28, b: 0,      c: 0 },      // D5
+  { f: 659.25, d: 0.28, b: 0,      c: 0 },      // E5
+  { f: 587.33, d: 0.28, b: 0,      c: 0 },      // D5
+  { f: 523.25, d: 0.28, b: 0,      c: 0 },      // C5
+  { f: 493.88, d: 0.56, b: 196.00, c: 246.94 }, // B4
+  { f: 392.00, d: 0.56, b: 196.00, c: 0 },      // G4
+  { f: 392.00, d: 0.56, b: 0,      c: 0 },      // G4
+  { f: 659.25, d: 0.56, b: 130.81, c: 261.63 }, // E5 (C maj)
+  { f: 659.25, d: 0.28, b: 0,      c: 0 },      // E5
+  { f: 698.46, d: 0.28, b: 0,      c: 0 },      // F5
+  { f: 659.25, d: 0.28, b: 0,      c: 0 },      // E5
+  { f: 587.33, d: 0.28, b: 0,      c: 0 },      // D5
+  { f: 523.25, d: 0.62, b: 174.61, c: 261.63 }, // C5 (F maj)
+  { f: 440.00, d: 0.62, b: 0,      c: 0 },      // A4
+  { f: 392.00, d: 0.30, b: 196.00, c: 246.94 }, // G4
+  { f: 392.00, d: 0.30, b: 0,      c: 0 },      // G4
+  { f: 440.00, d: 0.56, b: 174.61, c: 261.63 }, // A4
+  { f: 587.33, d: 0.56, b: 196.00, c: 293.66 }, // D5
+  { f: 493.88, d: 0.56, b: 196.00, c: 246.94 }, // B4
+  { f: 523.25, d: 1.85, b: 130.81, c: 261.63 }, // C5 (warm resolving cadence)
 ];
 
 class FestiveAudio {
   constructor() {
     this.ctx = null;
+    this.musicBus = null;
     this.sfxEnabled = true;
     this.musicEnabled = true;
     this.musicPlaying = false;
-    this.musicTimer = null;
+    this.schedulerInterval = null;
+    this.nextNoteTime = 0;
     this.noteIndex = 0;
     this.pausedByBackground = false;
 
@@ -87,17 +90,76 @@ class FestiveAudio {
     });
   }
 
-  pauseForBackground() {
-    if (this.musicTimer) {
-      clearTimeout(this.musicTimer);
-      this.musicTimer = null;
+  createWarmReverbBuffer(ctx, seconds = 2.1, decay = 2.6) {
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * seconds);
+    const buffer = ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buffer.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        const env = Math.pow(1 - i / length, decay);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
     }
+    return buffer;
+  }
+
+  initMusicBus(ctx) {
+    if (this.musicBus) return this.musicBus;
+
+    const masterGain = ctx.createGain();
+    masterGain.gain.value = 0.85;
+
+    // Gentle warm low-pass filter removes harsh digital harmonics
+    const warmthFilter = ctx.createBiquadFilter();
+    warmthFilter.type = 'lowpass';
+    warmthFilter.frequency.value = 2400;
+    warmthFilter.Q.value = 0.6;
+
+    const dryGain = ctx.createGain();
+    dryGain.gain.value = 0.72;
+
+    const wetGain = ctx.createGain();
+    wetGain.gain.value = 0.36;
+
+    const convolver = ctx.createConvolver();
+    convolver.buffer = this.createWarmReverbBuffer(ctx, 2.0, 2.8);
+
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -14;
+    limiter.knee.value = 20;
+    limiter.ratio.value = 4;
+
+    masterGain.connect(warmthFilter);
+    warmthFilter.connect(dryGain);
+    warmthFilter.connect(convolver);
+    convolver.connect(wetGain);
+
+    dryGain.connect(limiter);
+    wetGain.connect(limiter);
+    limiter.connect(ctx.destination);
+
+    this.musicBus = masterGain;
+    return masterGain;
+  }
+
+  pauseForBackground() {
+    this.stopScheduler();
     if (this.musicPlaying) {
       this.pausedByBackground = true;
       this.musicPlaying = false;
     }
+    if (this.ctx && this.musicBus) {
+      const now = this.ctx.currentTime;
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setTargetAtTime(0.0001, now, 0.04);
+    }
     if (this.ctx && this.ctx.state === 'running') {
-      this.ctx.suspend().catch(() => {});
+      setTimeout(() => {
+        if (document.hidden && this.ctx && this.ctx.state === 'running') {
+          this.ctx.suspend().catch(() => {});
+        }
+      }, 90);
     }
   }
 
@@ -124,73 +186,108 @@ class FestiveAudio {
     return this.ctx;
   }
 
-  // Call once on first user pointerdown/click to gracefully begin Christmas music!
+  stopScheduler() {
+    if (this.schedulerInterval) {
+      clearInterval(this.schedulerInterval);
+      this.schedulerInterval = null;
+    }
+  }
+
+  // Call once on first user pointerdown/click to smoothly fade in Christmas music!
   unlockAndStartMusic() {
     if (!this.musicEnabled || this.musicPlaying) return;
     if (typeof document !== 'undefined' && document.hidden) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
+
+    const bus = this.initMusicBus(ctx);
+    const now = ctx.currentTime;
+    bus.gain.cancelScheduledValues(now);
+    bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), now);
+    bus.gain.setTargetAtTime(0.85, now, 0.22);
+
     this.musicPlaying = true;
-    this.scheduleNextMusicNote();
+    this.nextNoteTime = now + 0.08;
+
+    this.stopScheduler();
+    this.runLookaheadScheduler();
+    // Lightweight 100ms heartbeat schedules 0.4s ahead on hardware audio clock — zero jitter!
+    this.schedulerInterval = setInterval(() => this.runLookaheadScheduler(), 100);
   }
 
-  scheduleNextMusicNote() {
+  runLookaheadScheduler() {
     if (!this.musicEnabled || !this.musicPlaying) return;
     if (typeof document !== 'undefined' && document.hidden) {
       this.pauseForBackground();
       return;
     }
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
 
-    const note = CHRISTMAS_MELODY[this.noteIndex];
-    this.noteIndex = (this.noteIndex + 1) % CHRISTMAS_MELODY.length;
-
-    const now = ctx.currentTime + 0.02;
-
-    // Warm celesta / music-box bell tone (fundamental + soft harmonic overtone)
-    this.playBellVoice(ctx, note.f, now, note.d * 1.45, 0.042);
-    this.playBellVoice(ctx, note.f * 2, now, note.d * 0.75, 0.012);
-
-    // Warm soft bass harmony note on chord downbeats
-    if (note.b > 0) {
-      this.playPadVoice(ctx, note.b, now, Math.min(2.2, note.d * 2.2), 0.028);
-      this.playPadVoice(ctx, note.b * 1.5, now, Math.min(2.0, note.d * 1.9), 0.015);
+    const lookaheadSec = 0.42;
+    // Recover cleanly if browser paused clock briefly
+    if (this.nextNoteTime < ctx.currentTime - 0.1) {
+      this.nextNoteTime = ctx.currentTime + 0.06;
     }
 
-    this.musicTimer = setTimeout(() => this.scheduleNextMusicNote(), Math.round(note.d * 1000));
+    while (this.nextNoteTime < ctx.currentTime + lookaheadSec) {
+      const note = CHRISTMAS_MELODY[this.noteIndex];
+      this.scheduleSingleNote(ctx, note, this.nextNoteTime);
+      this.nextNoteTime += note.d;
+      this.noteIndex = (this.noteIndex + 1) % CHRISTMAS_MELODY.length;
+    }
   }
 
-  playBellVoice(ctx, freq, startTime, duration, peakGain) {
+  scheduleSingleNote(ctx, note, startTime) {
+    const bus = this.initMusicBus(ctx);
+
+    // Warm celesta / music-box bell voice (smooth attack + lush legato tail)
+    const sustain = Math.max(0.75, note.d * 1.9);
+    this.playBellVoice(ctx, bus, note.f, startTime, sustain, 0.044);
+    this.playBellVoice(ctx, bus, note.f * 2, startTime, sustain * 0.55, 0.011);
+
+    // Soft detuned warm pad harmony on chord changes
+    if (note.b > 0) {
+      const padDur = Math.min(2.8, note.d * 2.6 + 0.8);
+      this.playPadVoice(ctx, bus, note.b, startTime, padDur, 0.032);
+      if (note.c > 0) {
+        this.playPadVoice(ctx, bus, note.c, startTime, padDur * 0.92, 0.018);
+      }
+    }
+  }
+
+  playBellVoice(ctx, dest, freq, startTime, duration, peakGain) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, startTime);
 
+    // Smooth click-free envelope
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.025);
+    gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.045);
+    gain.gain.exponentialRampToValueAtTime(peakGain * 0.45, startTime + duration * 0.4);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(dest);
     osc.start(startTime);
-    osc.stop(startTime + duration + 0.04);
+    osc.stop(startTime + duration + 0.05);
   }
 
-  playPadVoice(ctx, freq, startTime, duration, peakGain) {
+  playPadVoice(ctx, dest, freq, startTime, duration, peakGain) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, startTime);
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.14);
+    gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.24);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(dest);
     osc.start(startTime);
-    osc.stop(startTime + duration + 0.05);
+    osc.stop(startTime + duration + 0.06);
   }
 
   toggleMusic() {
@@ -201,12 +298,11 @@ class FestiveAudio {
       this.unlockAndStartMusic();
     } else {
       this.musicPlaying = false;
-      if (this.musicTimer) {
-        clearTimeout(this.musicTimer);
-        this.musicTimer = null;
-      }
-      if (this.ctx && this.ctx.state === 'running' && !this.sfxEnabled) {
-        this.ctx.suspend().catch(() => {});
+      this.stopScheduler();
+      if (this.ctx && this.musicBus) {
+        const now = this.ctx.currentTime;
+        this.musicBus.gain.cancelScheduledValues(now);
+        this.musicBus.gain.setTargetAtTime(0.0001, now, 0.06);
       }
     }
     return this.musicEnabled;
@@ -215,7 +311,6 @@ class FestiveAudio {
   toggle() {
     const next = !this.sfxEnabled;
     this.sfxEnabled = next;
-    // Sync music cleanly with master audio toggle too
     if (!next && this.musicEnabled) {
       this.toggleMusic();
     } else if (next && !this.musicEnabled) {
