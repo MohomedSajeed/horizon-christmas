@@ -19,9 +19,13 @@ export class CameraController {
     this.treeCameraPos = new THREE.Vector3(1.2, 6.2, 18.2);
     this.treeTargetPos = new THREE.Vector3(0.0, 5.7, 0.0);
 
-    // Wide elevated drone perspective matching Horizon Campus photo
+    // Wide elevated drone perspective matching Horizon Campus photo (Desktop / Laptop)
     this.droneStartPos = new THREE.Vector3(-14.5, 19.5, 38.0);
     this.droneStartTarget = new THREE.Vector3(-8.5, 7.6, -9.5);
+
+    // Mobile-dedicated intro start: framed squarely on the Horizon Campus Logo Building (Left Tower)
+    this.mobileLogoStartPos = new THREE.Vector3(-23.2, 11.2, 24.5);
+    this.mobileLogoStartTarget = new THREE.Vector3(-24.6, 10.2, -5.7);
 
     this.activeAnim = null;
     this.onIntroComplete = null;
@@ -64,42 +68,96 @@ export class CameraController {
     this.onIntroComplete = onComplete;
     this.controls.enabled = false;
 
-    this.camera.position.copy(this.droneStartPos);
-    this.controls.target.copy(this.droneStartTarget);
-    this.camera.lookAt(this.droneStartTarget);
+    const isMobileViewport = window.innerWidth < 768;
 
-    const posCurve = new THREE.CatmullRomCurve3(
-      [
-        this.droneStartPos.clone(),
-        new THREE.Vector3(-4.0, 17.5, 31.5),
-        new THREE.Vector3(8.5, 12.6, 22.5),
-        new THREE.Vector3(9.0, 8.2, 16.5),
-        this.treeCameraPos.clone(),
-      ],
-      false,
-      'catmullrom',
-      0.55
-    );
+    let startPos;
+    let startTarget;
+    let posCurve;
+    let targetCurve;
+    let delay;
+    let duration;
 
-    const targetCurve = new THREE.CatmullRomCurve3(
-      [
-        this.droneStartTarget.clone(),
-        new THREE.Vector3(-5.5, 7.0, -6.0),
-        new THREE.Vector3(-1.8, 6.2, -2.0),
-        new THREE.Vector3(0.0, 5.9, -0.4),
-        this.treeTargetPos.clone(),
-      ],
-      false,
-      'catmullrom',
-      0.5
-    );
+    if (isMobileViewport) {
+      // Mobile-only cinematic pan: start on the Horizon Campus Logo Building, then glide smoothly across to the Christmas Tree!
+      startPos = this.mobileLogoStartPos.clone();
+      startTarget = this.mobileLogoStartTarget.clone();
+
+      posCurve = new THREE.CatmullRomCurve3(
+        [
+          startPos.clone(),
+          new THREE.Vector3(-15.0, 10.1, 25.4),
+          new THREE.Vector3(-5.5, 8.4, 23.2),
+          new THREE.Vector3(0.4, 6.8, 20.4),
+          this.treeCameraPos.clone(),
+        ],
+        false,
+        'catmullrom',
+        0.5
+      );
+
+      targetCurve = new THREE.CatmullRomCurve3(
+        [
+          startTarget.clone(),
+          new THREE.Vector3(-14.8, 8.8, -5.0),
+          new THREE.Vector3(-5.8, 7.2, -2.2),
+          new THREE.Vector3(-1.2, 6.1, -0.5),
+          this.treeTargetPos.clone(),
+        ],
+        false,
+        'catmullrom',
+        0.5
+      );
+
+      delay = 1.15;
+      duration = 3.85;
+    } else {
+      // Desktop / Laptop curved drone zoom-in (unchanged!)
+      startPos = this.droneStartPos.clone();
+      startTarget = this.droneStartTarget.clone();
+
+      posCurve = new THREE.CatmullRomCurve3(
+        [
+          startPos.clone(),
+          new THREE.Vector3(-4.0, 17.5, 31.5),
+          new THREE.Vector3(8.5, 12.6, 22.5),
+          new THREE.Vector3(9.0, 8.2, 16.5),
+          this.treeCameraPos.clone(),
+        ],
+        false,
+        'catmullrom',
+        0.55
+      );
+
+      targetCurve = new THREE.CatmullRomCurve3(
+        [
+          startTarget.clone(),
+          new THREE.Vector3(-5.5, 7.0, -6.0),
+          new THREE.Vector3(-1.8, 6.2, -2.0),
+          new THREE.Vector3(0.0, 5.9, -0.4),
+          this.treeTargetPos.clone(),
+        ],
+        false,
+        'catmullrom',
+        0.5
+      );
+
+      delay = 1.0;
+      duration = 3.9;
+    }
+
+    this.camera.position.copy(startPos);
+    this.controls.target.copy(startTarget);
+    this.camera.lookAt(startTarget);
 
     this.activeAnim = {
       type: 'drone',
+      isMobileIntro: isMobileViewport,
+      startPos,
+      startTarget,
       posCurve,
       targetCurve,
-      delay: 1.0,
-      duration: 3.9,
+      delay,
+      duration,
       elapsed: 0,
     };
   }
@@ -224,9 +282,13 @@ export class CameraController {
 
     if (anim.elapsed < anim.delay) {
       const hoverT = anim.elapsed / Math.max(0.01, anim.delay);
-      this.camera.position.x = this.droneStartPos.x + Math.sin(hoverT * Math.PI) * 0.6;
-      this.camera.position.y = this.droneStartPos.y + Math.sin(hoverT * Math.PI) * 0.2;
-      this.camera.lookAt(this.droneStartTarget);
+      const basePos = anim.startPos || this.droneStartPos;
+      const baseTgt = anim.startTarget || this.droneStartTarget;
+      const swayX = anim.isMobileIntro ? 0.25 : 0.6;
+      this.camera.position.x = basePos.x + Math.sin(hoverT * Math.PI) * swayX;
+      this.camera.position.y = basePos.y + Math.sin(hoverT * Math.PI) * 0.16;
+      this.camera.position.z = basePos.z;
+      this.camera.lookAt(baseTgt);
       return;
     }
 

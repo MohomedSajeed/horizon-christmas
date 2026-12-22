@@ -6,13 +6,14 @@ import * as THREE from 'three';
 import {
   buildOrnamentMesh,
   getBaseShapeGeometry,
+  getInstancedPoolKey,
   getShapeTopperY,
   getOrnamentGlowTexture,
   computeTrueGlowColor,
 } from './ornamentFactory.js';
 
 const MAX_INSTANCED_CAPACITY = 18000;
-const SHAPE_KEYS = ['bauble', 'drop', 'star', 'bell', 'wreath', 'candycane'];
+const SHAPE_KEYS = ['bauble', 'drop', 'star', 'bell', 'wreath', 'candycane', 'giftbox'];
 const MAX_RECENT_HEROES = 28;
 
 function createPineBoughTexture(frosted = true, isMobile = false) {
@@ -448,7 +449,7 @@ export class ChristmasTree {
       // Dehydrate back to GPU InstancedMesh pool!
       if (rec.heroMesh) this.dehydrateHero(rec);
 
-      const shapeId = SHAPE_KEYS.includes(rec.data.config?.shape) ? rec.data.config.shape : 'bauble';
+      const shapeId = getInstancedPoolKey(rec.data.config?.shape);
       const slot = poolCounts[shapeId];
       if (slot >= this.poolCapacity) continue;
 

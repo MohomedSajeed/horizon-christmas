@@ -29,6 +29,7 @@ import { moderateSubmission, scoreOrnamentRisk } from './moderation.js';
 import {
   composeSceneShareImage,
   composeWishCardImage,
+  createDieCutStickerFromImage,
   downloadDataUrl,
   shareImageWithMessage,
 } from './shareCapture.js';
@@ -85,7 +86,11 @@ class HorizonChristmasApp {
 
     this.inspectedOrnament = null;
     this.currentWishText = '';
+    this.currentWishCampusTreeUrl = '';
+    this.currentWishOrnamentStickerUrls = [];
     this.currentSnapshotDataUrl = '';
+    this.hasVisitedColorsTab = false;
+    this.hasPickedColorGuide = false;
 
     // Raycasting & Pointer Tracking
     this.raycaster = new THREE.Raycaster();
@@ -514,20 +519,30 @@ class HorizonChristmasApp {
 
     document.getElementById('btn-download-wish').addEventListener('click', async () => {
       const name = this.userSession.studentName || 'Horizon Student';
-      const dataUrl = await composeWishCardImage(name, this.currentWishText, './assets/horizon-logo-white.png');
+      const publishedCount = Array.from(this.tree.ornamentsMap.values()).filter((r) => !r.isDraft).length;
+      const dataUrl = await composeWishCardImage(name, this.currentWishText, './assets/horizon-logo-color.png', {
+        treeCampusDataUrl: this.currentWishCampusTreeUrl,
+        ornamentStickerUrls: this.currentWishOrnamentStickerUrls,
+        ornamentCount: publishedCount,
+      });
       downloadDataUrl(dataUrl, `Horizon-Campus-Wish-${name.replace(/\s+/g, '_')}.png`);
       this.showToast('Wish card saved');
     });
 
     document.getElementById('btn-share-wish').addEventListener('click', async () => {
       const name = this.userSession.studentName || 'Horizon Student';
-      const dataUrl = await composeWishCardImage(name, this.currentWishText, './assets/horizon-logo-white.png');
-      const caption = `Season's Greetings from Horizon Campus — "${this.currentWishText}"`;
-      const result = await shareImageWithMessage(dataUrl, 'Horizon Campus Wish', caption);
+      const publishedCount = Array.from(this.tree.ornamentsMap.values()).filter((r) => !r.isDraft).length;
+      const dataUrl = await composeWishCardImage(name, this.currentWishText, './assets/horizon-logo-color.png', {
+        treeCampusDataUrl: this.currentWishCampusTreeUrl,
+        ornamentStickerUrls: this.currentWishOrnamentStickerUrls,
+        ornamentCount: publishedCount,
+      });
+      const caption = `Season's Greetings from Horizon Campus Kandy — "${this.currentWishText}"`;
+      const result = await shareImageWithMessage(dataUrl, 'Horizon Campus Wish Card', caption);
       if (result.fallback) {
         downloadDataUrl(dataUrl, `Horizon-Campus-Wish-${name.replace(/\s+/g, '_')}.png`);
         await this.copyText(caption);
-        this.showToast('Card downloaded & caption copied');
+        this.showToast('Card saved & caption copied');
       }
     });
 
@@ -636,16 +651,33 @@ class HorizonChristmasApp {
 
     document.getElementById('btn-close-studio').addEventListener('click', () => this.closeStudio(true));
 
-    // Clean 3-tab switcher
-    document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = btn.getAttribute('data-studio-tab');
-        document.querySelectorAll('[data-studio-tab]').forEach((b) => b.classList.toggle('active', b === btn));
-        ['base', 'charms', 'finish'].forEach((id) => {
-          document.getElementById(`tab-panel-${id}`).classList.toggle('hidden', id !== target);
-        });
+    // Clean 2-tab switcher (Ornaments vs Colors & Finish) with helpful toast guides!
+    const switchStudioTab = (target) => {
+      document.querySelectorAll('[data-studio-tab]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-studio-tab') === target);
       });
+      ['base', 'finish'].forEach((id) => {
+        const panel = document.getElementById(`tab-panel-${id}`);
+        if (panel) panel.classList.toggle('hidden', id !== target);
+      });
+      if (target === 'finish') {
+        const dot = document.getElementById('colors-tab-dot');
+        if (dot) dot.classList.add('hidden');
+        if (!this.hasVisitedColorsTab) {
+          this.hasVisitedColorsTab = true;
+          this.showToast('Pick a primary color & accent trim — watch your 3D ornament update live!', 4000);
+        }
+      }
+    };
+
+    document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchStudioTab(btn.getAttribute('data-studio-tab')));
     });
+
+    const goColorsBtn = document.getElementById('btn-go-colors-tab');
+    if (goColorsBtn) {
+      goColorsBtn.addEventListener('click', () => switchStudioTab('finish'));
+    }
 
     this.renderStudioControls();
 
@@ -721,7 +753,8 @@ class HorizonChristmasApp {
 
     this.renderDraftSlots();
     this.updatePlacementStatusUI();
-    this.santaSay('Choose your items, then tap any open branch or drag your ornament onto the tree.', 'wave', 6500);
+    this.showToast('Pick an ornament, then open Colors & Finish to choose your colors.', 4200);
+    this.santaSay('Pick your favorite ornament, style its colors, then tap any open branch on the tree.', 'wave', 6500);
   }
 
   closeStudio(clearUnsavedPreview = true) {
@@ -761,53 +794,45 @@ class HorizonChristmasApp {
       (p) => `<button type="button" data-single="pattern" data-val="${p.id}" class="studio-chip rounded-lg px-2 py-1.5 text-[11px] font-medium text-center">${p.label}</button>`
     ).join('');
 
-    // Single-select bindings
+    // Single-select bindings (16 Standalone Ornaments, Surface Finish, Patterns)
+    const shapeReactions = {
+      gingerbread: 'A gingerbread friend — classic Christmas charm.',
+      snowman: 'A cheerful snowman! He will look lovely in the pine.',
+      reindeer: 'Rudolph would approve of that reindeer ornament.',
+      santa_claus: 'Ho ho ho — a mini Santa on the tree!',
+      snowflake: 'A crystalline snowflake — it will shimmer at night.',
+      stocking: 'A cozy holiday stocking, ready for the branches.',
+      giftbox: 'A neatly wrapped gift box with a gold ribbon.',
+      angel: 'A golden holiday angel watching over the tree.',
+      tree_mini: 'A tiny Christmas tree on our big tree — charming!',
+      mitten: 'A cozy knit winter mitten — warm and festive.',
+    };
+
     document.querySelectorAll('#studio-drawer [data-single]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const key = btn.getAttribute('data-single');
-        this.currentConfig[key] = btn.getAttribute('data-val');
+        const val = btn.getAttribute('data-val');
+        this.currentConfig[key] = val;
         this.syncStudioUI();
-      });
-    });
 
-    // Multi-Item Charms (Toggle multiple 3D holiday items inside ONE ornament!)
-    const charmHost = document.getElementById('charm-options');
-    charmHost.innerHTML = ORNAMENT_CHARMS.map(
-      (c) => `
-      <button type="button" data-charm="${c.id}" class="studio-chip rounded-xl px-3 py-2 text-xs font-medium text-left flex items-center justify-between gap-1.5">
-        <span class="truncate">${c.label}</span>
-        <span class="charm-dot w-2 h-2 rounded-full border border-white/30 shrink-0"></span>
-      </button>`
-    ).join('');
-
-    charmHost.querySelectorAll('[data-charm]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-charm');
-        const list = this.currentConfig.charms;
-        const idx = list.indexOf(id);
-        if (idx >= 0) {
-          list.splice(idx, 1);
-        } else {
-          if (list.length >= 4) {
-            this.showToast('You can combine up to 4 items per ornament');
-            return;
+        if (key === 'shape') {
+          const shapeObj = ORNAMENT_SHAPES.find((s) => s.id === val);
+          const label = shapeObj ? shapeObj.label : 'Ornament';
+          if (!this.hasVisitedColorsTab) {
+            const dot = document.getElementById('colors-tab-dot');
+            if (dot) dot.classList.remove('hidden');
+            this.showToast(`${label} chosen — tap Colors & Finish to pick your colors!`, 3800);
+          } else {
+            this.showToast(`${label} selected — try matching colors in Colors & Finish.`, 3000);
           }
-          list.push(id);
-          const reactions = {
-            gingerbread: 'A gingerbread friend — classic Christmas charm.',
-            snowman: 'A little snowman! That will look cheerful in the pine.',
-            velvet_bow: 'A silk bow finishes an ornament wonderfully.',
-            holly: 'Fresh holly and berries — timeless choice.',
-            santa_hat: 'Aha! My favorite hat.',
-            antlers: 'Rudolph would approve of those antlers.',
-          };
-          this.santaSay(reactions[id] || 'Lovely combination. Place it on any open branch.', 'wave', 4200);
+          if (shapeReactions[val]) {
+            this.santaSay(shapeReactions[val], 'wave', 4200);
+          }
         }
-        this.syncStudioUI();
       });
     });
 
-    // Swatches
+    // Swatches with friendly color-choosing toast guidance
     const buildSwatches = (hostId, key, pickerId) => {
       const host = document.getElementById(hostId);
       host.innerHTML = COLOR_PALETTE.map(
@@ -819,6 +844,15 @@ class HorizonChristmasApp {
           this.currentConfig[key] = val;
           document.getElementById(pickerId).value = val;
           this.syncStudioUI();
+          if (!this.hasPickedColorGuide) {
+            this.hasPickedColorGuide = true;
+            this.showToast(
+              this.isMobile
+                ? 'Nice color! Try an accent trim, then tap Place on Tree.'
+                : 'Nice color! Try an accent trim, then tap any open branch on the tree.',
+              3800
+            );
+          }
         });
       });
     };
@@ -840,15 +874,6 @@ class HorizonChristmasApp {
       const active = (this.currentConfig[k] || '').toLowerCase() === el.getAttribute('data-val').toLowerCase();
       el.classList.toggle('active', active);
     });
-
-    const selectedCharms = this.currentConfig.charms || [];
-    document.querySelectorAll('#studio-drawer [data-charm]').forEach((el) => {
-      const active = selectedCharms.includes(el.getAttribute('data-charm'));
-      el.classList.toggle('active', active);
-      const dot = el.querySelector('.charm-dot');
-      if (dot) dot.style.background = active ? '#d4a656' : 'transparent';
-    });
-    document.getElementById('charm-counter').textContent = `${selectedCharms.length} selected`;
 
     this.refreshPreviews();
   }
@@ -1407,9 +1432,114 @@ class HorizonChristmasApp {
     document.getElementById('inspector-card').classList.add('hidden');
   }
 
+  // Captures a crisp 16:10 live 3D snapshot taken right from the direction Santa is looking!
+  // Frames Santa waving toward the lens, the lush decorated Christmas Tree in foreground-right,
+  // AND the Horizon Campus Logo Building rising prominently on the left!
+  captureTreeWithCampusLogo() {
+    const postcardW = 960;
+    const postcardH = 600;
+    const prevPR = this.renderer.getPixelRatio();
+    const prevSize = new THREE.Vector2();
+    this.renderer.getSize(prevSize);
+
+    const postcardCam = new THREE.PerspectiveCamera(44, postcardW / postcardH, 0.1, 280);
+    // Positioned along Santa's forward line of sight (Santa stands at -4.45, 0.06, 3.15 facing yaw +0.56)
+    postcardCam.position.set(7.4, 4.7, 25.4);
+    postcardCam.lookAt(-8.6, 7.1, -4.6);
+
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(postcardW, postcardH, false);
+    this.renderer.render(this.scene, postcardCam);
+    const dataUrl = this.renderer.domElement.toDataURL('image/png');
+
+    // Immediately restore live viewport renderer cleanly before next animation frame
+    this.renderer.setPixelRatio(prevPR);
+    this.renderer.setSize(prevSize.x, prevSize.y, false);
+    this.renderer.render(this.scene, this.camera);
+    return dataUrl;
+  }
+
+  // Collects ALL of the student's placed ornament configs (up to 3) so every ornament they added shows on their card!
+  getStudentOrnamentConfigs(overrideConfigs = null) {
+    if (Array.isArray(overrideConfigs) && overrideConfigs.length > 0) {
+      return overrideConfigs.slice(0, MAX_ORNAMENTS_PER_STUDENT);
+    }
+    const ownedSet = new Set(this.userSession.ownedIds || []);
+    const mine = this.ornaments
+      .filter((o) => (o.deviceId && o.deviceId === this.deviceId) || ownedSet.has(o.id))
+      .map((o) => o.config)
+      .filter(Boolean);
+
+    if (mine.length > 0) {
+      return mine.slice(-MAX_ORNAMENTS_PER_STUDENT);
+    }
+    if (this.draftOrnaments.length > 0) {
+      return this.draftOrnaments.map((d) => d.config).slice(0, MAX_ORNAMENTS_PER_STUDENT);
+    }
+    return [this.currentConfig];
+  }
+
+  // Renders ALL of the student's placed 3D ornaments (1–3) as die-cut white-bordered sticker PNGs!
+  async captureStudentOrnamentStickers(overrideConfigs = null) {
+    const configs = this.getStudentOrnamentConfigs(overrideConfigs);
+    const host = document.getElementById('preview-canvas-host');
+    if (!this.studioPreview && host) {
+      this.studioPreview = new CustomizerPreview(host);
+    }
+    if (!this.studioPreview) return [];
+
+    const results = [];
+    for (const cfg of configs) {
+      const rawPng = this.studioPreview.renderSnapshot(cfg, 280);
+      const stickerUrl = await createDieCutStickerFromImage(rawPng, 320, 11);
+      results.push(stickerUrl);
+    }
+    return results;
+  }
+
+  renderWishCardOrnamentStickers(stickerUrls) {
+    const cluster = document.getElementById('wish-ornament-stickers-cluster');
+    if (!cluster) return;
+    const list = (stickerUrls || []).filter(Boolean).slice(0, 3);
+    if (list.length === 0) {
+      cluster.innerHTML = '';
+      return;
+    }
+
+    // Artful fanned placement for 1, 2, or 3 die-cut ornament stickers around the right & bottom-right edge!
+    const layouts = {
+      1: [
+        'right:-16px; bottom:-18px; width:84px; height:84px; transform:rotate(8deg); z-index:16;',
+      ],
+      2: [
+        'right:-20px; bottom:32px; width:72px; height:72px; transform:rotate(12deg); z-index:15;',
+        'right:-8px; bottom:-20px; width:76px; height:76px; transform:rotate(-6deg); z-index:17;',
+      ],
+      3: [
+        'right:-22px; top:6%; width:62px; height:62px; transform:rotate(12deg); z-index:15;',
+        'right:-22px; bottom:38px; width:66px; height:66px; transform:rotate(-7deg); z-index:16;',
+        'right:-8px; bottom:-24px; width:64px; height:64px; transform:rotate(8deg); z-index:17;',
+      ],
+    };
+    const styles = layouts[list.length] || layouts[1];
+
+    cluster.innerHTML = list
+      .map(
+        (url, i) => `
+        <img
+          src="${url}"
+          alt="Your custom ornament ${i + 1}"
+          class="sticker-ornament-item object-contain"
+          style="${styles[i]}"
+        />`
+      )
+      .join('');
+  }
+
   // Interactive TOP STAR Wish Trigger!
-  handleTopStarClick() {
-    if (!this.tree.topStarUnlocked) {
+  handleTopStarClick(previewOptions = null) {
+    const isAdminPreview = Boolean(previewOptions && previewOptions.isPreview);
+    if (!isAdminPreview && !this.tree.topStarUnlocked) {
       this.tree.pulseTopStar();
       festiveAudio.playGiftLocked();
       this.showToast('Decorate the tree first to reveal your Horizon Campus wish from the Top Star.');
@@ -1421,7 +1551,7 @@ class HorizonChristmasApp {
     this.tree.pulseTopStar();
     festiveAudio.playGiftOpen();
 
-    const studentName = this.userSession.studentName || 'Horizon Student';
+    const studentName = (previewOptions && previewOptions.studentName) || this.userSession.studentName || 'Horizon Student';
     const pool = this.wishesList && this.wishesList.length > 0
       ? this.wishesList.map((w) => (typeof w === 'string' ? w : w.text))
       : HORIZON_WISHES;
@@ -1430,12 +1560,32 @@ class HorizonChristmasApp {
       ? rawWish.replaceAll('{name}', studentName)
       : `Dear ${studentName}, ${rawWish}`;
 
+    // Capture live Tree + Horizon Logo Building photo (Santa's POV) & ALL of the student's 1–3 ornaments!
+    const publishedCount = Array.from(this.tree.ornamentsMap.values()).filter((r) => !r.isDraft).length;
+    this.currentWishCampusTreeUrl = this.captureTreeWithCampusLogo();
+    const stickersPromise = this.captureStudentOrnamentStickers(previewOptions?.overrideConfigs || null).catch(() => []);
+
     const starPos = this.tree.getTopStarWorldPosition();
     this.tree.spawnSparkleBurst(starPos, '#FDE68A', 52);
 
-    this.camCtrl.focusOnTopStar(starPos, () => {
+    this.camCtrl.focusOnTopStar(starPos, async () => {
+      this.currentWishOrnamentStickerUrls = await stickersPromise;
+
       document.getElementById('wish-student-name').textContent = studentName;
       document.getElementById('wish-message-text').textContent = this.currentWishText;
+
+      const campusImg = document.getElementById('wish-campus-tree-img');
+      if (campusImg && this.currentWishCampusTreeUrl) {
+        campusImg.src = this.currentWishCampusTreeUrl;
+      }
+
+      this.renderWishCardOrnamentStickers(this.currentWishOrnamentStickerUrls);
+
+      const countBadge = document.getElementById('wish-card-count-badge');
+      if (countBadge) {
+        countBadge.textContent = publishedCount > 0 ? `${publishedCount} ornaments` : '2026';
+      }
+
       document.getElementById('wish-modal').classList.remove('hidden');
     });
     document.getElementById('btn-reset-camera').classList.remove('hidden');
@@ -1590,6 +1740,14 @@ class HorizonChristmasApp {
       this.renderAdminWishesList();
       this.showToast('Custom wish added to Top Star list');
     });
+
+    const previewWishBtn = document.getElementById('btn-admin-preview-wish');
+    if (previewWishBtn) {
+      previewWishBtn.addEventListener('click', () => {
+        modal.classList.add('hidden');
+        this.handleTopStarClick({ isPreview: true, studentName: this.userSession.studentName || 'Horizon Student' });
+      });
+    }
 
     document.getElementById('admin-filter-input').addEventListener('input', () => this.renderAdminList());
 
@@ -1795,7 +1953,7 @@ class HorizonChristmasApp {
           primaryColor: primary,
           accentColor: accent,
           pattern: pick(ORNAMENT_PATTERNS).id,
-          charms: [pick(ORNAMENT_CHARMS).id, pick(ORNAMENT_CHARMS).id],
+          charms: [],
           initials: '',
         },
         position: this.tree.computeRandomTreeSpot(i, total),

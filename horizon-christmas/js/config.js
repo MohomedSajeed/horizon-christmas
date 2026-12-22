@@ -1,32 +1,47 @@
-// Horizon Campus — Interactive 3D Christmas Tree Configuration (Refined Editorial Palette)
+// Horizon Campus Kandy — Interactive 3D Christmas Tree Configuration
 
 export const MAX_ORNAMENTS_PER_STUDENT = 3;
 export const ADMIN_PIN = 'horizon2026';
 
 export const FACULTIES = [
+  'Faculty of Education',
   'Faculty of IT',
-  'Faculty of Engineering',
   'Faculty of Management',
   'Faculty of Science',
-  'Faculty of Education',
+  'Faculty of Technology',
   'Faculty of Law',
-  'International Relations',
-  'Kandy Campus',
-  'Malabe Campus',
-  'Alumni & Staff',
+  'International Programs',
+  'La Trobe University',
+  'Horizon Kandy',
+  'Marketing Department',
+  'HR Department',
+  'IT Department',
+  'Procurement',
+  'Finance Department',
+  'Academic Staff',
 ];
 
-// Primary Sculpted Base Shapes
+// 16 Handcrafted Standalone 3D Christmas Ornaments (Clean, Simple, Zero Overwhelm!)
 export const ORNAMENT_SHAPES = [
-  { id: 'bauble',    label: 'Bauble' },
-  { id: 'drop',      label: 'Finial Drop' },
-  { id: 'star',      label: 'Star' },
-  { id: 'bell',      label: 'Bell' },
-  { id: 'wreath',    label: 'Wreath' },
-  { id: 'candycane', label: 'Candy Cane' },
+  { id: 'bauble',      label: 'Classic Bauble' },
+  { id: 'gingerbread', label: 'Gingerbread Man' },
+  { id: 'snowman',     label: 'Snowman' },
+  { id: 'reindeer',    label: 'Reindeer' },
+  { id: 'santa_claus', label: 'Mini Santa' },
+  { id: 'star',        label: 'Christmas Star' },
+  { id: 'bell',        label: 'Jingle Bell' },
+  { id: 'wreath',      label: 'Pine Wreath' },
+  { id: 'candycane',   label: 'Candy Cane' },
+  { id: 'giftbox',     label: 'Gift Box' },
+  { id: 'snowflake',   label: 'Snowflake' },
+  { id: 'stocking',    label: 'Stocking' },
+  { id: 'angel',       label: 'Holiday Angel' },
+  { id: 'tree_mini',   label: 'Mini Tree' },
+  { id: 'mitten',      label: 'Cozy Mitten' },
+  { id: 'drop',        label: 'Crystal Finial' },
 ];
 
-// Combinable 3D Add-On Items (Students can layer multiple items onto ONE ornament!)
+// Kept for backward compatibility when displaying metadata of any previously submitted student ornaments
 export const ORNAMENT_CHARMS = [
   { id: 'gingerbread', label: 'Gingerbread Man' },
   { id: 'snowman',     label: 'Mini Snowman' },
@@ -71,7 +86,6 @@ export const COLOR_PALETTE = [
   '#8FA89B', // Frosted Sage
 ];
 
-// Genuine, Warm, Editorial Christmas Wishes from Horizon Campus (No cheesy AI clichés)
 export const HORIZON_WISHES = [
   "Wishing you a peaceful Christmas and a rewarding year ahead, {name}. Thank you for being part of the Horizon Campus community.",
   "Warmest season’s greetings, {name}. May the holidays bring quiet rest, time with the people you love, and fresh energy for 2027.",
@@ -83,10 +97,6 @@ export const HORIZON_WISHES = [
   "Wishing you and your family a bright, joyful Christmas and a healthy, inspiring New Year, {name}.",
   "Dear {name}, thank you for adding your personal touch to the Horizon Campus tree. May your holidays be restful and memorable.",
   "Merry Christmas and Happy New Year, {name}. May every step you take at Horizon Campus lead you closer to your ambitions.",
-  "Warm holiday wishes from Horizon Campus, {name}. Here is to good health, bright ideas, and great memories in the year ahead.",
-  "Dear {name}, may this Christmas fill your days with gratitude, laughter, and the quiet comfort of home.",
-  "Wishing you a wonderful holiday season, {name}. We look forward to welcoming you back to campus for another remarkable year.",
-  "Merry Christmas, {name}. May the light of the season stay with you through every lecture, project, and new horizon ahead.",
 ];
 
 export const DEFAULT_ORNAMENT_CONFIG = {
@@ -95,7 +105,7 @@ export const DEFAULT_ORNAMENT_CONFIG = {
   primaryColor: '#A61C2B',
   accentColor: '#C9973E',
   pattern: 'swirls',
-  charms: ['gingerbread', 'velvet_bow'], // Multi-item default showcase!
+  charms: [],
   initials: '',
 };
 
@@ -112,10 +122,4 @@ export const DEMO_STUDENTS = [
   { name: 'Sanduni Kumari', faculty: 'Faculty of Management', note: 'May the new year bring great milestones.' },
   { name: 'Isuru Senanayake', faculty: 'Faculty of Engineering', note: 'See you all in the new semester.' },
   { name: 'Hasini Gunasekara', faculty: 'International Relations', note: 'Season’s greetings from our batch.' },
-  { name: 'Pasindu Wickramasinghe', faculty: 'Faculty of IT', note: 'Cheers to 2027.' },
-  { name: 'Chathuri Alwis', faculty: 'Kandy Campus', note: 'Love decorating our tree together.' },
-  { name: 'Malith Rodrigo', faculty: 'Faculty of Science', note: 'Stay curious and enjoy the break.' },
-  { name: 'Tashini De Mel', faculty: 'Faculty of Management', note: 'Warmest wishes to everyone.' },
-  { name: 'Nipun Samarasinghe', faculty: 'Faculty of Engineering', note: 'Proud to be part of Horizon Campus.' },
-  { name: 'Oshadi Rathnayake', faculty: 'Faculty of Law', note: 'Wishing peace and happiness this Christmas.' },
 ];
