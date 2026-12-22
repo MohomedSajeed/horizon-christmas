@@ -1,10 +1,11 @@
-// Hyperrealistic 3D Christmas Tree — Production GPU InstancedMesh Engine (6,000–18,000 Ornaments at 60 FPS!)
-// + Automatic Zoomed-In / Hovered / Own-Ornament Multi-Charm Detail Hydration
-// + Progressive Delicate LED Bulb String + Seated Sculpted 3D Top Star + Small Decorative Gifts
+// Hyperrealistic 3D Christmas Tree — Production GPU InstancedMesh Engine (All 16 True Sculpted Shapes!)
+// + 220 Full Hero Ornaments on Desktop / 120 on Mobile + Fixed Own-Color Twilight/Night Glow for ALL 18,000 Ornaments!
+// + Permanent Delicate LED Bulb String + Seated Sculpted 3D Top Star + Small Decorative Gifts
 
 import * as THREE from 'three';
 import {
   buildOrnamentMesh,
+  ALL_INSTANCED_SHAPE_KEYS,
   getBaseShapeGeometry,
   getInstancedPoolKey,
   getShapeTopperY,
@@ -13,8 +14,9 @@ import {
 } from './ornamentFactory.js';
 
 const MAX_INSTANCED_CAPACITY = 18000;
-const SHAPE_KEYS = ['bauble', 'drop', 'star', 'bell', 'wreath', 'candycane', 'giftbox'];
-const MAX_RECENT_HEROES = 28;
+const SHAPE_KEYS = ALL_INSTANCED_SHAPE_KEYS;
+const MAX_RECENT_HEROES_DESKTOP = 220;
+const MAX_RECENT_HEROES_MOBILE = 120;
 
 function createPineBoughTexture(frosted = true, isMobile = false) {
   const size = isMobile ? 256 : 512;
@@ -184,6 +186,7 @@ export class ChristmasTree {
   constructor(scene, isMobile = false) {
     this.scene = scene;
     this.isMobile = isMobile;
+    this.maxRecentHeroes = isMobile ? MAX_RECENT_HEROES_MOBILE : MAX_RECENT_HEROES_DESKTOP;
     this.root = new THREE.Group();
     this.scene.add(this.root);
 
@@ -192,30 +195,27 @@ export class ChristmasTree {
     this.maxRadius = 3.72;
 
     // Master ornament registry (supports up to 18,000 ornaments cleanly!)
-    // id -> { id, data, basePos, rotY, swayPhase, isDraft, isMine, heroMesh, dropAnim, hovered }
     this.ornamentsMap = new Map();
 
-    // Hydrated Full-Detail Multi-Charm Hero Group (own ornaments, recent 28, hovered, inspected, drafts)
+    // Hydrated Full-Detail Hero Group (own ornaments, newest 220 desktop / 120 mobile, hovered, inspected, drafts)
     this.heroGroup = new THREE.Group();
     this.root.add(this.heroGroup);
     this.heroPickTargets = [];
 
-    // GPU InstancedMesh Layer (6 shape pools + 1 gold cap pool + 1 own-color glow cloud = 8 draw calls for 18,000 ornaments!)
+    // GPU InstancedMesh Layer (all 16 true sculpted shapes + 1 gold cap pool + 1 own-color glow cloud!)
     this.instancedGroup = new THREE.Group();
     this.root.add(this.instancedGroup);
-    this.instancedPools = {}; // shapeId -> { mesh, slotToId: [] }
+    this.instancedPools = {};
     this.instancedPoolMeshes = [];
     this.instancedCapPool = null;
     this.instancedGlowCloud = null;
-    this.instancedGlowUniform = { value: 0.48 };
+    this.instancedGlowUniform = { value: 0.54 };
     this.poolsDirty = false;
 
-    // Active focus IDs for instant Zoomed-In / Hover Detail Hydration
     this.hoveredId = null;
     this.inspectedId = null;
     this.currentDeviceId = '';
 
-    // Live placement preview ghost
     this.previewGroup = new THREE.Group();
     this.previewGroup.visible = false;
     this.root.add(this.previewGroup);
@@ -234,7 +234,6 @@ export class ChristmasTree {
     this.topStarHovered = false;
     this.topStarPulseTime = 0;
 
-    // Decorative-only small gifts
     this.giftsGroup = new THREE.Group();
     this.root.add(this.giftsGroup);
 
@@ -242,7 +241,7 @@ export class ChristmasTree {
     this.autoScale = 1.0;
     this.lightingMode = 'twilight';
 
-    // Delicate LED bulb string
+    // Permanent delicate LED bulb string
     this.ledBulbs = [];
     this.ledBulbInstanced = null;
     this.ledHaloPoints = null;
@@ -289,13 +288,12 @@ export class ChristmasTree {
     return this.autoScale;
   }
 
-  // ---------- GPU InstancedMesh Pools (18,000 Capacity in 8 Draw Calls!) ----------
+  // ---------- GPU InstancedMesh Pools (All 16 True Sculpted Shapes + Guaranteed Own-Color Glow!) ----------
   buildInstancedOrnamentPools() {
-    // Shared Instanced Material with custom per-instance OWN-COLOR emissive glow at Twilight & Night!
     const sharedInstMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.22,
-      metalness: 0.28,
+      roughness: 0.24,
+      metalness: 0.25,
     });
     const glowUniform = this.instancedGlowUniform;
     sharedInstMat.onBeforeCompile = (shader) => {
@@ -314,11 +312,13 @@ export class ChristmasTree {
         );
     };
 
-    this.poolCapacity = this.isMobile ? 6500 : MAX_INSTANCED_CAPACITY;
-
+    const initWhite = new THREE.Color(0xffffff);
     SHAPE_KEYS.forEach((shapeId) => {
       const geo = getBaseShapeGeometry(shapeId);
-      const im = new THREE.InstancedMesh(geo, sharedInstMat, this.poolCapacity);
+      const im = new THREE.InstancedMesh(geo, sharedInstMat, MAX_INSTANCED_CAPACITY);
+      // Pre-initialize instanceColor BEFORE Frame 1 so USE_INSTANCING_COLOR is ALWAYS active in the glow shader!
+      im.setColorAt(0, initWhite);
+      im.instanceColor.needsUpdate = true;
       im.count = 0;
       im.frustumCulled = false;
       im.userData.instancedShape = shapeId;
@@ -327,28 +327,27 @@ export class ChristmasTree {
       this.instancedPoolMeshes.push(im);
     });
 
-    // Shared Gold Crown Cap InstancedMesh
     const capGeo = new THREE.CylinderGeometry(0.048, 0.066, 0.06, 8);
     const capMat = new THREE.MeshStandardMaterial({ color: 0xd4a24c, roughness: 0.25, metalness: 0.85 });
-    this.instancedCapPool = new THREE.InstancedMesh(capGeo, capMat, this.poolCapacity);
+    this.instancedCapPool = new THREE.InstancedMesh(capGeo, capMat, MAX_INSTANCED_CAPACITY);
     this.instancedCapPool.count = 0;
     this.instancedCapPool.frustumCulled = false;
     this.instancedGroup.add(this.instancedCapPool);
 
-    // Single GPU Points Cloud for Own-Color Additive Halos
-    const glowPos = new Float32Array(this.poolCapacity * 3);
-    const glowCol = new Float32Array(this.poolCapacity * 3);
+    // Single GPU Points Cloud for Own-Color Additive Halos across ALL instanced ornaments!
+    const glowPos = new Float32Array(MAX_INSTANCED_CAPACITY * 3);
+    const glowCol = new Float32Array(MAX_INSTANCED_CAPACITY * 3);
     const glowGeo = new THREE.BufferGeometry();
     glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
     glowGeo.setAttribute('color', new THREE.BufferAttribute(glowCol, 3));
     glowGeo.setDrawRange(0, 0);
 
     const glowMat = new THREE.PointsMaterial({
-      size: 0.65,
+      size: 0.78,
       map: getOrnamentGlowTexture(),
       vertexColors: true,
       transparent: true,
-      opacity: 0.44,
+      opacity: 0.48,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -357,7 +356,6 @@ export class ChristmasTree {
     this.instancedGroup.add(this.instancedGlowCloud);
   }
 
-  // Decide whether a given ornament should be rendered as a Full Multi-Charm Hero Mesh or GPU Instanced
   shouldHydrateAsHero(rec, recentSet) {
     if (rec.isDraft || rec.isMine) return true;
     if (rec.id === this.hoveredId || rec.id === this.inspectedId) return true;
@@ -365,9 +363,9 @@ export class ChristmasTree {
     return false;
   }
 
-  hydrateHero(rec, animateDrop = false) {
+  hydrateHero(rec, animateDrop = false, lightweight = false) {
     if (rec.heroMesh) return;
-    const mesh = buildOrnamentMesh(rec.data.config || {}, this.autoScale, this.lightingMode, false);
+    const mesh = buildOrnamentMesh(rec.data.config || {}, this.autoScale, this.lightingMode, lightweight);
     mesh.position.copy(rec.basePos);
     mesh.rotation.y = rec.rotY;
 
@@ -402,26 +400,25 @@ export class ChristmasTree {
     rec.dropAnim = null;
   }
 
-  // Ultra-fast O(N) rebuild of all 6 GPU InstancedMesh pools + glow cloud (runs in ~5ms for 6,000 ornaments!)
+  // Ultra-fast O(N) rebuild of all 16 GPU InstancedMesh pools + own-color glow cloud!
   syncInstancedPools() {
     this.poolsDirty = false;
 
-    // Identify the most recent non-demo real ornaments (up to MAX_RECENT_HEROES) to stay full Hero detail
     const allRecs = Array.from(this.ornamentsMap.values());
     const recentSet = new Set();
+    const heroLimit = this.maxRecentHeroes;
     let realRecentCount = 0;
-    for (let i = allRecs.length - 1; i >= 0 && realRecentCount < MAX_RECENT_HEROES; i--) {
+
+    for (let i = allRecs.length - 1; i >= 0 && realRecentCount < heroLimit; i--) {
       if (!allRecs[i].data.isDemo) {
         recentSet.add(allRecs[i].id);
         realRecentCount++;
       }
     }
-    // If only demo samples exist & count <= 28, hydrate them too for richness
-    if (allRecs.length <= MAX_RECENT_HEROES) {
+    if (allRecs.length <= Math.min(40, heroLimit)) {
       allRecs.forEach((r) => recentSet.add(r.id));
     }
 
-    // Reset pool cursors
     const poolCounts = {};
     SHAPE_KEYS.forEach((k) => {
       poolCounts[k] = 0;
@@ -437,39 +434,42 @@ export class ChristmasTree {
     const tmpCol = this._tmpColor;
     const scale = this.autoScale;
 
+    let hydratedCount = 0;
+
     for (let i = 0; i < allRecs.length; i++) {
       const rec = allRecs[i];
       const wantHero = this.shouldHydrateAsHero(rec, recentSet);
 
       if (wantHero) {
-        this.hydrateHero(rec, false);
+        // On mobile, skip tiny hanging wire sub-meshes beyond 40 heroes to keep FPS silky smooth
+        const useLightHero = this.isMobile && hydratedCount > 40 && !rec.isMine && !rec.isDraft && rec.id !== this.inspectedId;
+        this.hydrateHero(rec, false, useLightHero);
+        hydratedCount++;
         continue;
       }
 
-      // Dehydrate back to GPU InstancedMesh pool!
       if (rec.heroMesh) this.dehydrateHero(rec);
 
       const shapeId = getInstancedPoolKey(rec.data.config?.shape);
       const slot = poolCounts[shapeId];
-      if (slot >= this.poolCapacity) continue;
+      if (slot >= MAX_INSTANCED_CAPACITY) continue;
 
       const pool = this.instancedPools[shapeId];
       pool.slotToId.push(rec.id);
 
-      // Ornament body matrix
       dummy.position.copy(rec.basePos);
       dummy.rotation.set(0, rec.rotY, 0);
       dummy.scale.setScalar(scale);
       dummy.updateMatrix();
       pool.mesh.setMatrixAt(slot, dummy.matrix);
 
-      // Own primary color (with subtle glow-safe saturation)
-      tmpCol.set(rec.data.config?.primaryColor || '#A61C2B');
+      // True glowing color (slightly lifted if obsidian/dark navy so every instanced ornament shines!)
+      const glowColor = computeTrueGlowColor(rec.data.config?.primaryColor || '#A61C2B');
+      tmpCol.copy(glowColor);
       pool.mesh.setColorAt(slot, tmpCol);
       poolCounts[shapeId] = slot + 1;
 
-      // Gold Crown Cap matrix
-      if (capIdx < this.poolCapacity) {
+      if (capIdx < MAX_INSTANCED_CAPACITY) {
         const capY = getShapeTopperY(shapeId) * scale + 0.015 * scale;
         dummy.position.set(rec.basePos.x, rec.basePos.y + capY, rec.basePos.z);
         dummy.rotation.set(0, rec.rotY, 0);
@@ -479,20 +479,17 @@ export class ChristmasTree {
         capIdx++;
       }
 
-      // Own-Color Glow Halo Cloud vertex
-      if (glowIdx < this.poolCapacity) {
-        const glowCol = computeTrueGlowColor(rec.data.config?.primaryColor || '#A61C2B');
+      if (glowIdx < MAX_INSTANCED_CAPACITY) {
         glowPosArr[glowIdx * 3 + 0] = rec.basePos.x;
         glowPosArr[glowIdx * 3 + 1] = rec.basePos.y;
         glowPosArr[glowIdx * 3 + 2] = rec.basePos.z;
-        glowColArr[glowIdx * 3 + 0] = glowCol.r;
-        glowColArr[glowIdx * 3 + 1] = glowCol.g;
-        glowColArr[glowIdx * 3 + 2] = glowCol.b;
+        glowColArr[glowIdx * 3 + 0] = glowColor.r;
+        glowColArr[glowIdx * 3 + 1] = glowColor.g;
+        glowColArr[glowIdx * 3 + 2] = glowColor.b;
         glowIdx++;
       }
     }
 
-    // Upload active counts & dirty buffers to GPU
     SHAPE_KEYS.forEach((k) => {
       const p = this.instancedPools[k].mesh;
       p.count = poolCounts[k];
@@ -507,15 +504,13 @@ export class ChristmasTree {
     this.instancedGlowCloud.geometry.setDrawRange(0, glowIdx);
     this.instancedGlowCloud.geometry.attributes.position.needsUpdate = true;
     this.instancedGlowCloud.geometry.attributes.color.needsUpdate = true;
-    this.instancedGlowCloud.material.size = Math.max(0.32, 0.92 * scale);
+    this.instancedGlowCloud.material.size = Math.max(0.36, 1.0 * scale);
   }
 
-  // Fast Raycaster supporting BOTH Full Hero Meshes AND all 18,000 GPU Instanced Ornaments!
   pickOrnament(raycaster) {
     let bestId = null;
     let bestDist = Infinity;
 
-    // 1. Check hydrated Hero meshes first
     if (this.heroPickTargets.length > 0) {
       const heroHits = raycaster.intersectObjects(this.heroPickTargets, false);
       if (heroHits.length > 0) {
@@ -524,7 +519,6 @@ export class ChristmasTree {
       }
     }
 
-    // 2. Check all 6 GPU InstancedMesh pools (instant O(1) lookup via instanceId!)
     const activePools = this.instancedPoolMeshes.filter((m) => m.count > 0);
     if (activePools.length > 0) {
       const instHits = raycaster.intersectObjects(activePools, false);
@@ -549,8 +543,8 @@ export class ChristmasTree {
       new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.94 })
     );
     trunk.position.y = 5.65;
-    trunk.castShadow = true;
-    trunk.receiveShadow = true;
+    trunk.castShadow = !this.isMobile;
+    trunk.receiveShadow = !this.isMobile;
     this.root.add(trunk);
 
     const core = new THREE.Mesh(
@@ -558,8 +552,8 @@ export class ChristmasTree {
       new THREE.MeshStandardMaterial({ color: 0x082112, roughness: 0.96 })
     );
     core.position.y = 6.25;
-    core.castShadow = true;
-    core.receiveShadow = true;
+    core.castShadow = !this.isMobile;
+    core.receiveShadow = !this.isMobile;
     this.root.add(core);
   }
 
@@ -580,7 +574,6 @@ export class ChristmasTree {
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
-    // Adaptive Mobile LOD: slightly wider boughs on 19 tiers cuts GPU alpha-overdraw in half while looking equally lush!
     const tiers = this.isMobile ? 19 : 26;
     const goldenAngle = 2.39996323;
 
@@ -637,7 +630,6 @@ export class ChristmasTree {
     }
 
     const instanced = new THREE.InstancedMesh(boughGeo, boughMat, matrices.length);
-    // Avoid expensive alpha-tested pine shadow rasterization on mobile GPUs!
     instanced.castShadow = !this.isMobile;
     instanced.receiveShadow = !this.isMobile;
 
@@ -732,7 +724,6 @@ export class ChristmasTree {
     );
     this.root.add(this.ledHaloPoints);
 
-    // Soft warm fill lights (1 light on mobile vs 3 on desktop to keep mobile fragment shader ultra-fast!)
     const fillCoords = this.isMobile
       ? [[0.8, 5.4, 3.6]]
       : [
@@ -778,7 +769,6 @@ export class ChristmasTree {
     this.ledHaloPoints.visible = isLitSky;
     this.ledHaloPoints.material.opacity = this.lightingMode === 'night' ? 0.78 : this.lightingMode === 'twilight' ? 0.44 : 0.0;
 
-    // Gentle permanent warm evergreen fill light at Night/Twilight
     const baseFill = this.lightingMode === 'night' ? 1.55 : this.lightingMode === 'twilight' ? 0.82 : 0.0;
     this.ledWarmFillLights.forEach((pl) => {
       pl.intensity = baseFill;
@@ -822,7 +812,7 @@ export class ChristmasTree {
 
     const mainStar = new THREE.Mesh(buildFaceted3DStar(0.56, 0.21, 0.16, 5), this.topStarMat);
     mainStar.position.y = 0.48;
-    mainStar.castShadow = true;
+    mainStar.castShadow = !this.isMobile;
     this.topStarGroup.add(mainStar);
 
     const subStar = new THREE.Mesh(
@@ -847,7 +837,6 @@ export class ChristmasTree {
     coreGem.position.y = 0.48;
     this.topStarGroup.add(coreGem);
 
-    // Coiled brass spiral tree-topper seated snugly into the pine tip
     const coilPts = [];
     for (let i = 0; i <= 64; i++) {
       const t = i / 64;
@@ -909,14 +898,13 @@ export class ChristmasTree {
     this.lightingMode = mode;
 
     // Update GPU InstancedMesh own-color emissive shader uniform & glow cloud!
-    this.instancedGlowUniform.value = mode === 'night' ? 0.90 : mode === 'twilight' ? 0.46 : 0.03;
+    this.instancedGlowUniform.value = mode === 'night' ? 0.95 : mode === 'twilight' ? 0.54 : 0.03;
     if (this.instancedGlowCloud) {
-      const cloudOp = mode === 'night' ? 0.82 : mode === 'twilight' ? 0.44 : 0.0;
+      const cloudOp = mode === 'night' ? 0.85 : mode === 'twilight' ? 0.48 : 0.0;
       this.instancedGlowCloud.material.opacity = cloudOp;
       this.instancedGlowCloud.visible = cloudOp > 0.01;
     }
 
-    // Update hydrated Hero ornament meshes
     for (const rec of this.ornamentsMap.values()) {
       if (rec.heroMesh) this.applyLightingToHeroMesh(rec.heroMesh, mode);
     }
@@ -1005,13 +993,13 @@ export class ChristmasTree {
 
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boxMat);
     body.position.y = h / 2;
-    body.castShadow = true;
-    body.receiveShadow = true;
+    body.castShadow = !this.isMobile;
+    body.receiveShadow = !this.isMobile;
     g.add(body);
 
     const lid = new THREE.Mesh(new THREE.BoxGeometry(w + 0.028, h * 0.22, d + 0.028), boxMat);
     lid.position.y = h * 0.92;
-    lid.castShadow = true;
+    lid.castShadow = !this.isMobile;
     g.add(lid);
 
     const r1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.032, h + 0.03, d * 0.14), ribMat);
@@ -1131,7 +1119,7 @@ export class ChristmasTree {
     this.recalculateAutoScale();
 
     if (animateDrop || isDraft || isMine) {
-      this.hydrateHero(rec, animateDrop);
+      this.hydrateHero(rec, animateDrop, false);
     }
 
     this.poolsDirty = true;
@@ -1156,7 +1144,6 @@ export class ChristmasTree {
     return true;
   }
 
-  // Hovering ANY of 18,000 ornaments instantly hydrates its full multi-charm 3D detail!
   setHoveredOrnament(id) {
     if (this.hoveredId === id) return;
     if (this.hoveredId) {
@@ -1171,7 +1158,6 @@ export class ChristmasTree {
     this.poolsDirty = true;
   }
 
-  // Clicking / zooming into ANY ornament guarantees full multi-charm Hero Hydration!
   setInspectedOrnament(id) {
     if (this.inspectedId === id) return;
     this.inspectedId = id;
@@ -1219,12 +1205,10 @@ export class ChristmasTree {
   }
 
   update(dt, elapsed) {
-    // Batch-sync GPU InstancedMesh pools once per frame only when needed
     if (this.poolsDirty) {
       this.syncInstancedPools();
     }
 
-    // 1. Animate ONLY the hydrated Hero meshes (~30–45 items -> blazing 60 FPS even with 18,000 ornaments!)
     const isLitMode = this.lightingMode !== 'day';
     const baseOp = this.lightingMode === 'night' ? 0.78 : 0.40;
     const scaleLerp = Math.min(1, dt * 10);
@@ -1258,9 +1242,8 @@ export class ChristmasTree {
       }
     }
 
-    // Subtle shimmer on instanced glow cloud & LED halos
     if (this.instancedGlowCloud && this.instancedGlowCloud.visible) {
-      const cloudBase = this.lightingMode === 'night' ? 0.82 : 0.44;
+      const cloudBase = this.lightingMode === 'night' ? 0.85 : 0.48;
       this.instancedGlowCloud.material.opacity = cloudBase * (0.92 + Math.sin(elapsed * 2.2) * 0.08);
     }
     if (this.ledHaloPoints && this.ledHaloPoints.visible) {
@@ -1272,7 +1255,6 @@ export class ChristmasTree {
       this.previewRing.scale.setScalar(1 + Math.sin(elapsed * 4.5) * 0.06);
     }
 
-    // Top Star animation
     if (this.topStarGroup) {
       this.topStarGroup.rotation.y = elapsed * (this.topStarUnlocked ? 0.55 : 0.2);
 
@@ -1296,7 +1278,6 @@ export class ChristmasTree {
       }
     }
 
-    // Burst particles
     for (let i = this.burstParticles.length - 1; i >= 0; i--) {
       const b = this.burstParticles[i];
       b.age += dt;
