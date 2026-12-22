@@ -34,6 +34,80 @@ body {
   font-family: 'Cormorant Garamond', Georgia, serif;
 }
 
+.font-handwritten {
+  font-family: 'Caveat', 'Cormorant Garamond', Georgia, cursive;
+}
+
+/* Vintage Aged-Paper Christmas Card with Uneven Deckled Edges */
+.vintage-paper-wrap {
+  filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.72)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+
+.vintage-card {
+  background:
+    radial-gradient(ellipse at 14% 12%, rgba(142, 98, 46, 0.22) 0%, transparent 45%),
+    radial-gradient(ellipse at 86% 88%, rgba(132, 86, 38, 0.26) 0%, transparent 48%),
+    radial-gradient(ellipse at 82% 16%, rgba(154, 112, 58, 0.16) 0%, transparent 40%),
+    radial-gradient(rgba(116, 78, 36, 0.08) 1px, transparent 1px) 0 0 / 13px 13px,
+    radial-gradient(rgba(128, 84, 38, 0.06) 1.2px, transparent 1.2px) 6px 7px / 19px 19px,
+    linear-gradient(158deg, #f2e4c7 0%, #e7d2aa 52%, #d8bc8b 100%);
+  box-shadow:
+    inset 0 0 38px rgba(102, 66, 28, 0.34),
+    inset 0 0 12px rgba(84, 52, 20, 0.22);
+  color: #332418;
+  /* Organic uneven hand-torn / deckled old-paper edge silhouette */
+  clip-path: polygon(
+    1.8% 1.1%, 6.5% 0.4%, 12.2% 1.3%, 18.8% 0.6%, 26.0% 1.2%, 33.4% 0.3%, 41.2% 1.1%, 49.0% 0.5%,
+    56.8% 1.3%, 64.5% 0.4%, 72.1% 1.0%, 79.4% 0.5%, 86.7% 1.2%, 93.2% 0.4%, 98.4% 1.3%,
+    99.3% 6.2%, 98.6% 13.4%, 99.5% 21.0%, 98.5% 28.8%, 99.4% 37.2%, 98.7% 45.6%, 99.6% 54.0%,
+    98.4% 62.5%, 99.3% 71.2%, 98.6% 79.6%, 99.4% 87.8%, 98.5% 95.2%, 98.1% 98.9%,
+    92.6% 99.5%, 85.4% 98.6%, 78.0% 99.4%, 70.3% 98.7%, 62.8% 99.6%, 55.1% 98.8%, 47.2% 99.5%,
+    39.4% 98.6%, 31.8% 99.4%, 24.0% 98.7%, 16.5% 99.5%, 9.2% 98.6%, 2.1% 99.1%,
+    0.8% 94.0%, 1.6% 86.2%, 0.6% 78.4%, 1.5% 70.0%, 0.7% 61.8%, 1.6% 53.2%, 0.5% 44.6%,
+    1.4% 36.4%, 0.6% 28.0%, 1.5% 19.6%, 0.7% 11.4%, 1.4% 4.8%
+  );
+}
+
+.vintage-inner-frame {
+  border: 1px solid rgba(114, 82, 46, 0.38);
+  box-shadow: inset 0 0 0 3px rgba(242, 228, 199, 0.45), inset 0 0 0 4px rgba(114, 82, 46, 0.22);
+}
+
+.vintage-photo-frame {
+  background: linear-gradient(160deg, #faf3e4 0%, #efe3c9 100%);
+  padding: 7px 7px 9px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(114, 82, 46, 0.28);
+  box-shadow:
+    0 12px 24px rgba(51, 36, 24, 0.30),
+    0 2px 6px rgba(51, 36, 24, 0.16);
+  transform: rotate(-1.2deg);
+}
+
+.sticker-badge {
+  position: absolute;
+  z-index: 15;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(43, 31, 20, 0.32));
+}
+
+.sticker-tree {
+  left: -16px;
+  bottom: -16px;
+  transform: rotate(-9deg);
+}
+
+.sticker-ornament-item {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(43, 31, 20, 0.32));
+}
+
+.wish-hand-note {
+  background-image: linear-gradient(transparent 94%, rgba(114, 82, 46, 0.22) 95%);
+  background-size: 100% 28px;
+}
+
 #scene-canvas {
   position: fixed;
   inset: 0;
