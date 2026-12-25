@@ -57,6 +57,7 @@ class FestiveAudio {
   constructor() {
     this.ctx = null;
     this.musicBus = null;
+    this.recordDest = null;
     this.sfxEnabled = true;
     this.musicEnabled = true;
     this.musicPlaying = false;
@@ -79,7 +80,6 @@ class FestiveAudio {
       else resumeNow();
     });
 
-    // Handles iOS Safari minimize/app-switch, Android Chrome freeze, and tab closing
     window.addEventListener('pagehide', pauseNow);
     document.addEventListener('freeze', pauseNow);
     window.addEventListener('pageshow', () => {
@@ -110,7 +110,6 @@ class FestiveAudio {
     const masterGain = ctx.createGain();
     masterGain.gain.value = 0.85;
 
-    // Gentle warm low-pass filter removes harsh digital harmonics
     const warmthFilter = ctx.createBiquadFilter();
     warmthFilter.type = 'lowpass';
     warmthFilter.frequency.value = 2400;
@@ -138,9 +137,26 @@ class FestiveAudio {
     dryGain.connect(limiter);
     wetGain.connect(limiter);
     limiter.connect(ctx.destination);
+    this.musicLimiter = limiter;
 
     this.musicBus = masterGain;
     return masterGain;
+  }
+
+  // Exposes a live MediaStream of the Christmas music for Admin 9:16 Finale Video recording!
+  getRecordingStream() {
+    const ctx = this.ensureContext();
+    if (!ctx || typeof ctx.createMediaStreamDestination !== 'function') return null;
+    this.initMusicBus(ctx);
+    if (!this.recordDest) {
+      this.recordDest = ctx.createMediaStreamDestination();
+      this.musicLimiter.connect(this.recordDest);
+    }
+    if (!this.musicPlaying) {
+      this.musicEnabled = true;
+      this.unlockAndStartMusic();
+    }
+    return this.recordDest.stream;
   }
 
   pauseForBackground() {
@@ -193,7 +209,6 @@ class FestiveAudio {
     }
   }
 
-  // Call once on first user pointerdown/click to smoothly fade in Christmas music!
   unlockAndStartMusic() {
     if (!this.musicEnabled || this.musicPlaying) return;
     if (typeof document !== 'undefined' && document.hidden) return;
@@ -211,7 +226,6 @@ class FestiveAudio {
 
     this.stopScheduler();
     this.runLookaheadScheduler();
-    // Lightweight 100ms heartbeat schedules 0.4s ahead on hardware audio clock — zero jitter!
     this.schedulerInterval = setInterval(() => this.runLookaheadScheduler(), 100);
   }
 
@@ -225,7 +239,6 @@ class FestiveAudio {
     if (!ctx || ctx.state !== 'running') return;
 
     const lookaheadSec = 0.42;
-    // Recover cleanly if browser paused clock briefly
     if (this.nextNoteTime < ctx.currentTime - 0.1) {
       this.nextNoteTime = ctx.currentTime + 0.06;
     }
@@ -241,12 +254,10 @@ class FestiveAudio {
   scheduleSingleNote(ctx, note, startTime) {
     const bus = this.initMusicBus(ctx);
 
-    // Warm celesta / music-box bell voice (smooth attack + lush legato tail)
     const sustain = Math.max(0.75, note.d * 1.9);
     this.playBellVoice(ctx, bus, note.f, startTime, sustain, 0.044);
     this.playBellVoice(ctx, bus, note.f * 2, startTime, sustain * 0.55, 0.011);
 
-    // Soft detuned warm pad harmony on chord changes
     if (note.b > 0) {
       const padDur = Math.min(2.8, note.d * 2.6 + 0.8);
       this.playPadVoice(ctx, bus, note.b, startTime, padDur, 0.032);
@@ -262,7 +273,6 @@ class FestiveAudio {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, startTime);
 
-    // Smooth click-free envelope
     gain.gain.setValueAtTime(0.0001, startTime);
     gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.045);
     gain.gain.exponentialRampToValueAtTime(peakGain * 0.45, startTime + duration * 0.4);

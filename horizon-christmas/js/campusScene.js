@@ -239,6 +239,7 @@ export class CampusScene {
     this.lights = {};
     this.snowSystem = null;
     this.snowVelocities = null;
+    this.snowBoost = false;
     this.starsMesh = null;
     this.skyMode = 'twilight';
 
@@ -880,22 +881,27 @@ export class CampusScene {
   }
 
   buildSnowfall() {
-    const count = this.isMobile ? 340 : 880;
+    const count = this.isMobile ? 760 : 1650;
     const positions = new Float32Array(count * 3);
     this.snowVelocities = new Float32Array(count * 3);
+    const normalCount = this.isMobile ? 340 : 880;
 
     for (let i = 0; i < count; i++) {
-      positions[i * 3 + 0] = (Math.random() - 0.5) * 90;
-      positions[i * 3 + 1] = Math.random() * 36;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 80;
+      // Extra finale flakes spawn closer around the tree & courtyard so snowfall looks rich & magical!
+      const spreadX = i >= normalCount ? 44 : 90;
+      const spreadZ = i >= normalCount ? 42 : 80;
+      positions[i * 3 + 0] = (Math.random() - 0.5) * spreadX;
+      positions[i * 3 + 1] = Math.random() * 34;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * spreadZ + (i >= normalCount ? 6 : 0);
 
-      this.snowVelocities[i * 3 + 0] = (Math.random() - 0.5) * 0.35;
-      this.snowVelocities[i * 3 + 1] = 0.65 + Math.random() * 0.85;
-      this.snowVelocities[i * 3 + 2] = (Math.random() - 0.5) * 0.35;
+      this.snowVelocities[i * 3 + 0] = (Math.random() - 0.5) * 0.42;
+      this.snowVelocities[i * 3 + 1] = 0.72 + Math.random() * 0.95;
+      this.snowVelocities[i * 3 + 2] = (Math.random() - 0.5) * 0.42;
     }
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setDrawRange(0, normalCount);
 
     const canvas = document.createElement('canvas');
     canvas.width = 32;
@@ -920,6 +926,17 @@ export class CampusScene {
       })
     );
     this.scene.add(this.snowSystem);
+  }
+
+  // Boosts snow density & flake size into magical winter snowfall during & after Santa's Finale!
+  setSnowBoost(enabled) {
+    this.snowBoost = Boolean(enabled);
+    if (!this.snowSystem) return;
+    const total = this.snowVelocities ? this.snowVelocities.length / 3 : 760;
+    const normalCount = this.isMobile ? 340 : 880;
+    this.snowSystem.geometry.setDrawRange(0, this.snowBoost ? total : Math.min(normalCount, total));
+    this.snowSystem.material.size = this.snowBoost ? 0.52 : 0.32;
+    this.snowSystem.material.opacity = this.snowBoost ? 0.94 : 0.72;
   }
 
   buildSkyStars() {

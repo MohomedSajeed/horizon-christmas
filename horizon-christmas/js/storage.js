@@ -8,6 +8,7 @@ import { SUPABASE_CONFIG, isSupabaseConfigured } from './supabaseConfig.js';
 const LOCAL_KEY = 'horizon_christmas_ornaments_v2';
 const USER_SESSION_KEY = 'horizon_christmas_user_v2';
 const WISHES_LOCAL_KEY = 'horizon_christmas_wishes_v2';
+const APP_STATUS_LOCAL_KEY = 'horizon_christmas_app_status_v1';
 
 class OrnamentStorage {
   constructor() {
@@ -137,7 +138,7 @@ class OrnamentStorage {
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
           const msg = err.message || 'Submission blocked by server moderation.';
-          const cleanMsg = msg.replace(/^(MODERATION_BLOCKED|MAX_LIMIT):\s*/i, '');
+          const cleanMsg = msg.replace(/^(MODERATION_BLOCKED|MAX_LIMIT|DECORATING_PAUSED):\s*/i, '');
           return { ok: false, flagged: true, error: cleanMsg };
         }
         this.bustEdgeCache('ornaments');
@@ -369,6 +370,86 @@ class OrnamentStorage {
       // ignore
     }
     return true;
+  }
+
+  // ---------- APP STATUS (Decorating Paused / Christmas Finale Mode) ----------
+  async loadAppStatus(forceFresh = false) {
+    if (this.isCloudMode()) {
+      try {
+        const edgeUrl = forceFresh ? '/api/status-cached?fresh=1' : '/api/status-cached';
+        const edgeRes = await fetch(edgeUrl, { cache: forceFresh ? 'no-store' : 'default' });
+        if (edgeRes.ok) {
+          const data = await edgeRes.json();
+          if (data && typeof data.decoratingPaused === 'boolean') {
+            this.writeLocalStatus(data);
+            return data;
+          }
+        }
+      } catch {
+        // fall through to direct Supabase RPC
+      }
+
+      try {
+        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/rpc/get_app_status`, {
+          method: 'POST',
+          headers: this.sbHeaders(),
+          body: '{}',
+          cache: 'no-store',
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data.decoratingPaused === 'boolean') {
+            this.writeLocalStatus(data);
+            return data;
+          }
+        }
+      } catch {
+        // fallback to local status
+      }
+    }
+    return this.readLocalStatus();
+  }
+
+  async setDecoratingPaused(paused) {
+    const next = Boolean(paused);
+    this.writeLocalStatus({ decoratingPaused: next });
+
+    if (this.isCloudMode()) {
+      try {
+        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/rpc/admin_set_decorating_paused`, {
+          method: 'POST',
+          headers: this.sbHeaders(),
+          body: JSON.stringify({ pin_input: this.activeAdminPin, paused: next }),
+        });
+        if (res.ok) {
+          this.bustEdgeCache('status');
+          return { ok: true, cloudSynced: true };
+        }
+        return { ok: true, cloudSynced: false };
+      } catch {
+        return { ok: true, cloudSynced: false };
+      }
+    }
+    return { ok: true, cloudSynced: true };
+  }
+
+  readLocalStatus() {
+    try {
+      const raw = localStorage.getItem(APP_STATUS_LOCAL_KEY);
+      if (!raw) return { decoratingPaused: false };
+      const parsed = JSON.parse(raw);
+      return { decoratingPaused: Boolean(parsed?.decoratingPaused) };
+    } catch {
+      return { decoratingPaused: false };
+    }
+  }
+
+  writeLocalStatus(status) {
+    try {
+      localStorage.setItem(APP_STATUS_LOCAL_KEY, JSON.stringify({ decoratingPaused: Boolean(status?.decoratingPaused) }));
+    } catch {
+      // ignore
+    }
   }
 
   readLocal() {

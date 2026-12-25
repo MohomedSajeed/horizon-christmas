@@ -301,6 +301,11 @@ export class SantaClaus {
     this.hovered = h;
   }
 
+  setVisible(visible) {
+    this.root.visible = Boolean(visible);
+    if (!visible) this.hovered = false;
+  }
+
   // World position right above Santa's hat for projecting his minimalist speech guide bubble!
   getSpeechAnchorWorldPos() {
     return new THREE.Vector3(this.basePos.x, this.basePos.y + 2.72, this.basePos.z);

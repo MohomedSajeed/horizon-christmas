@@ -21,6 +21,7 @@ import {
 import { CampusScene } from './campusScene.js';
 import { ChristmasTree } from './christmasTree.js';
 import { SantaClaus } from './santaClaus.js';
+import { SantaFinaleController } from './santaFinale.js';
 import { CameraController } from './cameraController.js';
 import { CustomizerPreview } from './customizerPreview.js';
 import { ornamentStorage } from './storage.js';
@@ -52,6 +53,8 @@ class HorizonChristmasApp {
     this.studioOpen = false;
     this.adminUnlocked = false;
     this.isPublishing = false;
+    this.decoratingPaused = false;
+    this.initialSequenceStarted = false;
     this.santaMessageTimer = null;
     this.santaBubbleVisible = false;
 
@@ -167,9 +170,15 @@ class HorizonChristmasApp {
   // Quiet background sync every 60s (bandwidth-friendly for 100% FREE hosting!)
   startLiveSyncPoll() {
     setInterval(async () => {
-      if (document.hidden || this.camCtrl.isPlayingIntro() || this.demoActive) return;
+      if (document.hidden || this.camCtrl.isPlayingIntro() || this.demoActive || this.finale?.isPlaying || this.finale?.isRecording) return;
       try {
-        const remote = await ornamentStorage.loadAll(false);
+        const [remote, status] = await Promise.all([
+          ornamentStorage.loadAll(false),
+          ornamentStorage.loadAppStatus(false),
+        ]);
+        if (status && typeof status.decoratingPaused === 'boolean' && status.decoratingPaused !== this.decoratingPaused) {
+          this.applyDecoratingPausedState(status.decoratingPaused, false);
+        }
         if (!Array.isArray(remote)) return;
 
         const remoteMap = new Map(remote.map((o) => [o.id, o]));
@@ -260,9 +269,13 @@ class HorizonChristmasApp {
     this.tree.setCurrentDeviceId(this.deviceId);
     this.santa = new SantaClaus(this.scene, this.isMobile);
     this.camCtrl = new CameraController(this.camera, this.controls);
+    this.finale = new SantaFinaleController(this);
 
     // Default Twilight lighting illuminates ornaments warmly right away
     this.tree.setLightingMode('twilight');
+    this.camera.position.copy(this.camCtrl.treeCameraPos);
+    this.controls.target.copy(this.camCtrl.treeTargetPos);
+    this.camera.lookAt(this.camCtrl.treeTargetPos);
 
     if (this.userSession.hasSubmitted) {
       this.tree.unlockTopStar();
@@ -275,8 +288,50 @@ class HorizonChristmasApp {
       splash.classList.add('opacity-0');
       setTimeout(() => splash.remove(), 520);
     }
+  }
 
-    this.playDroneIntroSequence();
+  setSkyModeDirect(mode) {
+    this.campus.setSkyMode(mode);
+    this.tree.setLightingMode(mode);
+    const lbl = document.getElementById('sky-mode-label');
+    if (lbl) lbl.textContent = mode === 'day' ? 'Daylight' : mode === 'night' ? 'Night' : 'Twilight';
+  }
+
+  getRecordingAudioStream() {
+    return festiveAudio.getRecordingStream();
+  }
+
+  applyDecoratingPausedState(paused, triggerFinaleNow = false) {
+    this.decoratingPaused = Boolean(paused);
+
+    // Update Admin panel controls & badge
+    const badge = document.getElementById('admin-decor-status-badge');
+    const toggleBtn = document.getElementById('btn-admin-toggle-pause');
+    if (badge) {
+      badge.textContent = this.decoratingPaused ? 'Paused (Christmas Finale Mode)' : 'Open (Taking Ornaments)';
+      badge.className = this.decoratingPaused ? 'text-[#e7c580]' : 'text-emerald-400';
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = this.decoratingPaused ? 'Resume Decorating' : 'Pause Decorating & Start Finale';
+    }
+
+    if (this.decoratingPaused) {
+      this.closeStudio(true);
+      this.campus.setSnowBoost(true);
+      if (triggerFinaleNow) {
+        this.finale.playLiveFinale(() => {
+          this.updateStudioButtonLabel();
+        });
+      } else if (!this.finale.isPlaying) {
+        // The new normal after Santa has left: no Santa on the ground, only the decorated glowing tree + snow!
+        if (this.santa) this.santa.setVisible(false);
+      }
+    } else {
+      this.campus.setSnowBoost(false);
+      if (this.santa) this.santa.setVisible(true);
+    }
+
+    this.updateStudioButtonLabel();
   }
 
   playDroneIntroSequence() {
@@ -309,9 +364,10 @@ class HorizonChristmasApp {
   }
 
   async loadSavedOrnaments() {
-    const [saved, wishes] = await Promise.all([
+    const [saved, wishes, status] = await Promise.all([
       ornamentStorage.loadAll(),
       ornamentStorage.loadWishes(),
+      ornamentStorage.loadAppStatus(),
     ]);
     this.ornaments = saved;
     if (Array.isArray(wishes) && wishes.length > 0) {
@@ -324,13 +380,24 @@ class HorizonChristmasApp {
 
     // Always reconcile student turns against the real live server ornaments!
     this.reconcileUserSessionWithLiveTree(this.ornaments);
+
+    const isPaused = Boolean(status && status.decoratingPaused);
+    if (!this.initialSequenceStarted) {
+      this.initialSequenceStarted = true;
+      if (isPaused) {
+        // When Admin paused decorating -> visitors immediately watch Santa's Snowy Sleigh Finale!
+        this.applyDecoratingPausedState(true, true);
+      } else {
+        this.applyDecoratingPausedState(false, false);
+        this.playDroneIntroSequence();
+      }
+    }
   }
 
   // Santa interactive guide speech + physical reaction!
   santaSay(message, reaction = 'wave', durationMs = 5500, lookAtWorldPos = null) {
-    if (this.santa) {
-      this.santa.react(reaction, lookAtWorldPos);
-    }
+    if (!this.santa || !this.santa.root.visible) return;
+    this.santa.react(reaction, lookAtWorldPos);
     const bubble = document.getElementById('santa-bubble');
     const textEl = document.getElementById('santa-bubble-text');
     if (!bubble || !textEl) return;
@@ -352,7 +419,11 @@ class HorizonChristmasApp {
   }
 
   updateSantaBubbleScreenPos() {
-    if (!this.santaBubbleVisible || !this.santa) return;
+    if (!this.santaBubbleVisible || !this.santa || !this.santa.root.visible || this.finale?.isPlaying) {
+      const b = document.getElementById('santa-bubble');
+      if (b) b.classList.add('hidden');
+      return;
+    }
     const bubble = document.getElementById('santa-bubble');
     if (!bubble || this.camCtrl.isPlayingIntro()) {
       if (bubble) bubble.classList.add('hidden');
@@ -390,6 +461,10 @@ class HorizonChristmasApp {
   updateStudioButtonLabel() {
     const label = document.getElementById('btn-studio-label');
     if (!label) return;
+    if (this.decoratingPaused) {
+      label.textContent = 'Watch Christmas Finale';
+      return;
+    }
     if (this.draftOrnaments.length > 0) {
       label.textContent = `Resume Draft (${this.draftOrnaments.length} placed)`;
       return;
@@ -418,9 +493,14 @@ class HorizonChristmasApp {
   // UI BINDINGS
   // =========================================================================
   initUI() {
-    // Intro & Drone View
+    // Intro, Drone View & Live Finale Skip/Cancel
     document.getElementById('btn-skip-intro').addEventListener('click', () => this.camCtrl.skipIntro());
-    document.getElementById('btn-drone-view').addEventListener('click', () => this.playDroneIntroSequence());
+    document.getElementById('btn-drone-view').addEventListener('click', () => {
+      if (this.decoratingPaused) this.finale.playLiveFinale();
+      else this.playDroneIntroSequence();
+    });
+    document.getElementById('btn-skip-finale')?.addEventListener('click', () => this.finale.skipLiveFinale());
+    document.getElementById('btn-cancel-finale-record')?.addEventListener('click', () => this.finale.cancelRecording());
 
     // Onboarding Guide Modal
     document.getElementById('btn-open-guide').addEventListener('click', () => this.openGuideModal());
@@ -428,7 +508,8 @@ class HorizonChristmasApp {
     document.getElementById('btn-guide-explore').addEventListener('click', () => this.closeGuideModal());
     document.getElementById('btn-guide-start').addEventListener('click', () => {
       this.closeGuideModal();
-      this.openStudio();
+      if (this.decoratingPaused) this.finale.playLiveFinale();
+      else this.openStudio();
     });
 
     // Unlock & gently start Christmas background music on first user interaction!
@@ -642,6 +723,10 @@ class HorizonChristmasApp {
   // =========================================================================
   initStudioUI() {
     document.getElementById('btn-open-studio').addEventListener('click', () => {
+      if (this.decoratingPaused) {
+        this.finale.playLiveFinale();
+        return;
+      }
       if (this.getRemainingAllowance() <= 0 && this.draftOrnaments.length === 0) {
         this.showToast('You have placed all 3 ornaments. Tap the Top Star for your Horizon wish.');
         return;
@@ -1238,7 +1323,9 @@ class HorizonChristmasApp {
     };
 
     const runHoverRaycast = (clientX, clientY) => {
-      if (this.camCtrl.isPlayingIntro()) return { ornamentId: null, isTopStar: false, isSanta: false };
+      if (this.camCtrl.isPlayingIntro() || this.finale?.isPlaying || this.finale?.isRecording) {
+        return { ornamentId: null, isTopStar: false, isSanta: false };
+      }
       updateNdc(clientX, clientY);
       this.raycaster.setFromCamera(this.pointer, this.camera);
 
@@ -1248,8 +1335,8 @@ class HorizonChristmasApp {
         if (starHits.length > 0) return { ornamentId: null, isTopStar: true, isSanta: false };
       }
 
-      // 2. Check Santa Claus
-      if (this.santa && this.santa.pickTarget) {
+      // 2. Check Santa Claus (only while Santa is still standing by the tree!)
+      if (this.santa && this.santa.root.visible && this.santa.pickTarget) {
         const santaHits = this.raycaster.intersectObject(this.santa.pickTarget, false);
         if (santaHits.length > 0) return { ornamentId: null, isTopStar: false, isSanta: true };
       }
@@ -1701,6 +1788,7 @@ class HorizonChristmasApp {
         dashboard.classList.remove('hidden');
         const modeEl = document.getElementById('admin-backend-mode');
         if (modeEl) modeEl.textContent = ornamentStorage.isCloudMode() ? 'Supabase Cloud' : 'Local';
+        this.applyDecoratingPausedState(this.decoratingPaused, false);
         this.renderAdminList();
         this.renderAdminWishesList();
       } else {
@@ -1750,6 +1838,39 @@ class HorizonChristmasApp {
     }
 
     document.getElementById('admin-filter-input').addEventListener('input', () => this.renderAdminList());
+
+    // Admin Pause / Resume Decorating + Admin-Only 9:16 Finale Video Export!
+    document.getElementById('btn-admin-toggle-pause')?.addEventListener('click', async () => {
+      const nextPaused = !this.decoratingPaused;
+      const res = await ornamentStorage.setDecoratingPaused(nextPaused);
+      this.applyDecoratingPausedState(nextPaused, false);
+      if (res.cloudSynced) {
+        this.showToast(
+          nextPaused
+            ? 'Decorating paused! Visitors will now watch Santa’s Christmas Finale.'
+            : 'Decorating resumed! Students can add ornaments again.',
+          4600
+        );
+      } else {
+        this.showToast('Saved locally — run the short SQL snippet in Supabase to sync Pause/Resume to all visitors.', 5500);
+      }
+    });
+
+    document.getElementById('btn-admin-watch-finale')?.addEventListener('click', () => {
+      modal.classList.add('hidden');
+      this.finale.playLiveFinale();
+    });
+
+    document.getElementById('btn-admin-download-finale')?.addEventListener('click', async () => {
+      modal.classList.add('hidden');
+      festiveAudio.unlockAndStartMusic();
+      await this.finale.recordFinaleVideo9x16({ cleanMode: false });
+    });
+
+    document.getElementById('btn-admin-download-clean')?.addEventListener('click', async () => {
+      modal.classList.add('hidden');
+      await this.finale.recordFinaleVideo9x16({ cleanMode: true });
+    });
 
     // Sample Crowd Generator (100 - 1,000 Random Ornaments!)
     const sampleInput = document.getElementById('admin-sample-count-input');
@@ -2020,13 +2141,19 @@ class HorizonChristmasApp {
   startAnimationLoop() {
     const animate = () => {
       requestAnimationFrame(animate);
+      if (this.finale && this.finale.isRecording) {
+        return; // Dedicated 9:16 video recorder drives scene stepping & rendering cleanly!
+      }
       const dt = Math.min(this.clock.getDelta(), 0.05);
       const elapsed = this.clock.elapsedTime;
 
-      this.camCtrl.update(dt);
+      const finaleDrivingCamera = this.finale ? this.finale.update(dt) : false;
+      if (!finaleDrivingCamera) {
+        this.camCtrl.update(dt);
+      }
       this.campus.update(dt, elapsed);
       this.tree.update(dt, elapsed);
-      if (this.santa) this.santa.update(dt, elapsed);
+      if (this.santa && this.santa.root.visible) this.santa.update(dt, elapsed);
       this.updateSantaBubbleScreenPos();
 
       this.renderer.render(this.scene, this.camera);
