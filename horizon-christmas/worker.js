@@ -28,7 +28,21 @@ async function handleCachedSupabase(request, env, ctx, type) {
   let ttl = 25;
 
   try {
-    if (type === 'wishes') {
+    if (type === 'status') {
+      ttl = 10;
+      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/get_app_status`, {
+        method: 'POST',
+        headers: { ...sbHeaders, 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      if (!res.ok) {
+        return new Response(JSON.stringify({ decoratingPaused: false }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        });
+      }
+      payloadText = await res.text();
+    } else if (type === 'wishes') {
       ttl = 60;
       const res = await fetch(`${supabaseUrl}/rest/v1/wishes?select=id,text&order=id.asc`, { headers: sbHeaders });
       if (!res.ok) {
@@ -88,6 +102,9 @@ export default {
     }
     if (url.pathname === '/api/wishes-cached' && request.method === 'GET') {
       return handleCachedSupabase(request, env, ctx, 'wishes');
+    }
+    if (url.pathname === '/api/status-cached' && request.method === 'GET') {
+      return handleCachedSupabase(request, env, ctx, 'status');
     }
     return env.ASSETS.fetch(request);
   },

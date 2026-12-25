@@ -50,6 +50,68 @@
   </div>
 
   <!-- ========================================================= -->
+  <!-- LIVE CHRISTMAS FINALE CINEMATIC OVERLAY (For All Visitors!) -->
+  <!-- ========================================================= -->
+  <div id="finale-live-overlay" class="hidden fixed inset-0 z-40 pointer-events-none flex flex-col items-center justify-between py-8 px-5">
+    <!-- Top Subtle Crest Header -->
+    <div class="flex flex-col items-center text-center">
+      <img src="./assets/horizon-logo-white.png" alt="Horizon Campus" class="h-12 sm:h-14 w-auto object-contain mix-blend-screen opacity-95" />
+      <div class="text-[10px] uppercase tracking-[0.28em] text-[#e7c580] font-semibold mt-1">Horizon Campus Kandy</div>
+    </div>
+
+    <!-- Center-Bottom Dynamic Story Titles -->
+    <div class="relative w-full max-w-md flex flex-col items-center justify-end pb-14">
+      <div id="finale-live-opening" class="absolute bottom-14 text-center transition-opacity duration-300" style="opacity:0">
+        <div class="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#f5f2eb] drop-shadow-lg">Our Christmas Tree</div>
+        <div id="finale-live-count" class="text-xs uppercase tracking-[0.2em] text-[#e7c580] mt-1.5 font-medium"></div>
+      </div>
+
+      <div id="finale-live-wish" class="absolute bottom-12 w-full panel-strong border-[#d4a656]/50 rounded-3xl px-5 py-4 text-center transition-opacity duration-300" style="opacity:0">
+        <div class="text-[10px] uppercase tracking-[0.25em] text-[#d4a656] font-semibold">Wishes from Horizon Campus Kandy</div>
+        <div class="font-handwritten text-4xl sm:text-5xl text-[#f5f2eb] leading-tight mt-1">Merry Christmas!</div>
+        <div class="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#f5e1b5] leading-tight mt-0.5">Warmest Holiday Wishes to You</div>
+        <div class="text-[11px] text-slate-300 mt-1.5">Thank you for lighting up our tree together.</div>
+      </div>
+
+      <div id="finale-live-closing" class="absolute bottom-14 text-center transition-opacity duration-300" style="opacity:0">
+        <div class="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#f5f2eb] drop-shadow-lg">Season’s Greetings</div>
+        <div class="text-[11px] uppercase tracking-[0.24em] text-[#e7c580] mt-1 font-medium">Horizon Campus Kandy • 2026</div>
+      </div>
+    </div>
+
+    <button id="btn-skip-finale" class="pointer-events-auto nav-pill px-4 py-1.5 rounded-full text-xs font-medium text-slate-200 tracking-wide">
+      Skip to tree
+    </button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ADMIN-ONLY 9:16 VERTICAL FINALE VIDEO RECORDING MONITOR   -->
+  <!-- ========================================================= -->
+  <div id="finale-record-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="panel-strong w-full max-w-sm rounded-3xl p-4 sm:p-5 flex flex-col items-center gap-3.5 anim-in border-[#d4a656]/40">
+      <div class="w-full flex items-center justify-between">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.22em] text-[#d4a656] font-semibold">Admin Export • 9:16 Mobile</div>
+          <div id="finale-record-title" class="font-serif-editorial text-xl font-semibold text-[#f5f2eb]">Recording Christmas Finale</div>
+        </div>
+        <button id="btn-cancel-finale-record" class="btn-ghost text-[11px] px-3 py-1.5 rounded-full text-rose-300 border-rose-400/30">
+          Cancel
+        </button>
+      </div>
+
+      <!-- True 9:16 Live Preview Frame -->
+      <div id="finale-record-preview-host" class="w-[216px] h-[384px] sm:w-[243px] sm:h-[432px] rounded-2xl overflow-hidden border border-white/15 bg-[#091124] shadow-2xl flex items-center justify-center"></div>
+
+      <div class="w-full space-y-1.5">
+        <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          <div id="finale-record-bar" class="h-full bg-gradient-to-r from-[#c9973e] to-[#f5e1b5] transition-all duration-150" style="width:0%"></div>
+        </div>
+        <div id="finale-record-status" class="text-[11px] text-slate-300 text-center">Preparing 9:16 video… 0%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- MINIMALISTIC TOP NAVIGATION BAR                           -->
   <!-- ========================================================= -->
   <header id="main-hud" class="fixed top-0 left-0 right-0 z-30 px-2.5 sm:px-6 py-3 sm:py-4 pointer-events-none opacity-0 transition-opacity duration-500">
@@ -651,6 +713,38 @@
             <button id="btn-admin-clear-all" class="btn-ghost text-[11px] px-3 py-1.5 rounded-full text-rose-300 border-rose-400/30 hover:bg-rose-500/20">
               Clear All & Reset Turns
             </button>
+          </div>
+
+          <!-- Season Finale Controls: Pause/Resume Decorating + Admin-Only 9:16 Video Download -->
+          <div class="bg-gradient-to-br from-[#d4a656]/12 to-white/[0.02] border border-[#d4a656]/35 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-[#d4a656] font-semibold">Christmas Finale & Submissions</div>
+                <div class="text-xs text-slate-300 mt-0.5">
+                  Decorating Status: <strong id="admin-decor-status-badge" class="text-emerald-400">Open (Taking Ornaments)</strong>
+                </div>
+              </div>
+              <button id="btn-admin-toggle-pause" type="button" class="btn-primary text-[11px] px-4 py-2 rounded-full shrink-0">
+                Pause Decorating & Start Finale
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              When paused, new ornament inputs stop and visitors opening the link automatically watch Santa’s sleigh land, wish Horizon Campus Merry Christmas, circle the tree, and fly into the snowy night sky.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+              <button id="btn-admin-download-finale" type="button" class="btn-gold-accent text-xs py-2.5 px-4 rounded-full">
+                Download 9:16 Finale Video
+              </button>
+              <button id="btn-admin-download-clean" type="button" class="btn-primary text-xs py-2.5 px-4 rounded-full">
+                Download Clean 9:16 (AI Edit)
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <span class="text-[10.5px] text-slate-400">Clean 9:16 exports the same smooth camera with no Santa, sleigh, or text.</span>
+              <button id="btn-admin-watch-finale" type="button" class="btn-ghost text-[11px] py-1.5 px-3.5 rounded-full text-slate-200 shrink-0">
+                Watch Preview
+              </button>
+            </div>
           </div>
 
           <!-- GPU Instanced Sample Crowd Stress-Test (Up to 6,000–18,000 Ornaments!) -->
